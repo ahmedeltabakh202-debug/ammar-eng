@@ -242,6 +242,31 @@ details.dt>summary{cursor:pointer;font-weight:bold;color:var(--ac);font-size:13p
 #lb{position:fixed;inset:0;background:rgba(0,0,0,.9);z-index:1000;display:none;align-items:center;justify-content:center;padding:12px}
 #lb.show{display:flex}#lb img{max-width:100%;max-height:100%;border-radius:8px}
 #lb button{position:absolute;top:calc(12px + env(safe-area-inset-top,0px));left:12px;z-index:2}
+.plans{background:var(--card);border:1px solid var(--ln);border-right:5px solid var(--ac);border-radius:10px;padding:10px 12px;margin:0 0 12px;box-shadow:var(--sh)}
+.plans-h{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:8px;font-weight:bold;font-size:13px}
+.plans-h small{color:var(--mut);font-weight:normal;font-size:11px}
+.plans-g{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px}
+.pl{position:relative}
+.pl img{width:96px;height:96px;object-fit:cover;border-radius:8px;border:1px solid var(--ln);cursor:zoom-in;display:block;background:#fff}
+.pl .pl-n{position:absolute;bottom:4px;right:4px;background:rgba(0,0,0,.65);color:#fff;font-size:10px;padding:1px 6px;border-radius:10px;pointer-events:none}
+.pl .pl-x{position:absolute;top:-6px;left:-6px;padding:0;width:22px;height:22px;border-radius:50%;font-size:11px;line-height:1;background:var(--card)}
+.plbtn{display:inline-block;background:transparent;color:var(--ac);border:1px solid var(--ac);border-radius:6px;padding:8px 14px;cursor:pointer;font-size:13px}
+.plk-h{font-weight:bold;font-size:13px;margin:12px 0 6px;padding-top:10px;border-top:1px dashed var(--ln)}
+.plk{display:flex;align-items:center;gap:8px;margin-bottom:6px;background:var(--hd);border:1px solid var(--ln);border-radius:8px;padding:8px 10px}
+.plk a{flex:1;min-width:0;color:var(--ac);text-decoration:none;font-weight:bold;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.plk .pl-x2{padding:2px 8px;font-size:11px}
+.plk-add{display:flex;flex-direction:column;gap:6px;margin-top:8px}
+.plk-add button{align-self:flex-start}
+#pv{position:fixed;inset:0;background:rgba(0,0,0,.94);z-index:1001;display:none}
+#pv.show{display:block}
+#pv-s{position:absolute;inset:0;overflow:auto;display:flex;-webkit-overflow-scrolling:touch}
+#pv-i{margin:auto;max-width:100%;max-height:100%;display:block;cursor:zoom-in}
+#pv-s.z #pv-i{max-width:none;max-height:none;width:260%;cursor:zoom-out}
+.pv-bar{position:absolute;top:0;left:0;right:0;z-index:2;display:flex;justify-content:space-between;align-items:center;gap:8px;padding:calc(10px + env(safe-area-inset-top,0px)) 12px 10px;color:#fff;background:linear-gradient(rgba(0,0,0,.75),transparent);pointer-events:none;font-size:13px}
+.pv-bar button{pointer-events:auto}
+.pv-n{position:absolute;top:50%;transform:translateY(-50%);z-index:2;width:44px;height:44px;border-radius:50%;padding:0;font-size:26px;line-height:1;background:rgba(255,255,255,.22);color:#fff}
+.pv-prev{right:10px}.pv-next{left:10px}
+.pv-hint{position:absolute;bottom:calc(12px + env(safe-area-inset-bottom,0px));left:0;right:0;text-align:center;color:rgba(255,255,255,.7);font-size:11px;pointer-events:none;z-index:2}
 @media print{.npr{display:none!important}.thumb-s{width:110px;height:90px}}
 </style>
 <style>
@@ -346,6 +371,7 @@ details.dt>summary{cursor:pointer;font-weight:bold;color:var(--ac);font-size:13p
 <button id="askFab" class="npr" onclick="aiOpen()">اسألني</button>
 <div id="ai"><div class="ai-h"><b>🤖 اسألني — مساعد المشروع</b><button onclick="aiEx()">💡 أمثلة</button><button onclick="aiClear()">🗑️</button><button onclick="aiClose()">✕</button></div><div id="aiM"></div><div class="ai-c" id="aiC"></div><div class="ai-i npr"><input id="aiQ" placeholder="اكتب سؤالك..." autocomplete="off" onkeydown="if(event.key==='Enter')aiSend()"><button id="aiMic" onclick="aiMic()">🎤</button><button onclick="aiSend()">إرسال</button></div></div>
 <div class="toast" id="toast"></div>
+<div id="pv"><div class="pv-bar"><span id="pv-c"></span><button onclick="closePlans()">✕ إغلاق</button></div><div id="pv-s" onclick="pvZoom()"><img id="pv-i" alt=""></div><button class="pv-n pv-prev" onclick="pvGo(-1)" aria-label="السابق">›</button><button class="pv-n pv-next" onclick="pvGo(1)" aria-label="التالي">‹</button><div class="pv-hint">اضغط على المخطط للتكبير / التصغير</div></div>
 <div id="lb" onclick="closeLB()"><button onclick="event.stopPropagation();closeLB()">✕ إغلاق</button><img id="lbi" alt=""></div>
 <div class="modal" id="modal">
   <div class="box">
@@ -876,8 +902,8 @@ function exportCompanyCSV(id){
   rows.push(['المبنى','القسم','البند','منسوب','فرق الارتفاع','نسبة %','ملاحظات','صاحب الاستلام','صورة ريكوست','آخر تحديث']);
   buildings.forEach(bd=>{
     const pts = PT(bd);
-    const z = parseFloat(bd.zero)||0;
     pts.forEach(pt=>{
+      const z = getZero(bd,pt);
       IT.forEach(it=>{
         const key = kk(pt,it[0]);
         const d = bd.it[key]||{};
@@ -1142,9 +1168,9 @@ function exportCSV(){
         IT.forEach(it=>{
           const key=kk(pt,it[0]);const d=b.it[key]||{};
           const r=d.r===""||d.r==null?"":+d.r;
-          const z=parseFloat(b.zero)||0;
+          const z=getZero(b,pt);
           const diff=r===""?"":(r-z).toFixed(2);
-          rows.push([name,b.name+(pt?" / "+pt:""),b.type,b.zero,it[1],r,diff,d.p??0,d.note||"",d.recv||"",reqList(d).length||"",fmtDate(b.updated)]);
+          rows.push([name,b.name+(pt?" / "+pt:""),b.type,z,it[1],r,diff,d.p??0,d.note||"",d.recv||"",reqList(d).length||"",fmtDate(b.updated)]);
         });
       });
     });
@@ -1365,13 +1391,26 @@ function battalion(b){
        onchange="setWallZeroVal('${id}',${i},'${esc(pt)}',this.value)"></div>
     </div>`;
   }).join("")}`
-  :`<div class="row"><label>الصفر المعماري</label>
+  :`<div class="row"><label>${hasP?"الصفر الافتراضي (للمبنى كله)":"الصفر المعماري"}</label>
    <input type="number" step="0.01" value="${bd.zero}" style="max-width:140px"
     onchange="S['${id}'].bs[${i}].zero=this.value;touch('${id}',${i});save();battalion(ALL.find(x=>x.id==='${id}'))">
   </div>`;
  const zerosView=isWall
   ?`<div class="pc" style="margin:6px 0">أصفار الأسوار: ${(wallParts.map(pt=>{const zv=(bd.partZeros&&bd.partZeros[pt]!=null)?bd.partZeros[pt]:"—";return esc(pt)+": <b>"+esc(String(zv))+"</b>"}).join(" · "))||"—"}</div>`
   :`<div><small>الصفر المعماري</small><b>${bd.zero||"0"}</b></div>`;
+ const partsNonWall=hasP&&!isWall;
+ const partZerosUI=partsNonWall?`<div class="st" style="margin-top:10px">الصفر المعماري لكل مخزن / قسم <span class="tag" style="background:#0d9488">أصفار مستقلة</span></div>
+   <div class="pc" style="margin-bottom:8px">كل مخزن / قسم له صفره المعماري الخاص. اتركه فارغًا ليستخدم الصفر الافتراضي للمبنى.</div>
+   ${bd.parts.map((pt,pi)=>{
+     const zv=(bd.partZeros&&bd.partZeros[pt]!=null)?bd.partZeros[pt]:"";
+     return `<div class="fg" style="margin-bottom:8px;padding:10px;background:var(--hd);border-radius:8px;border:1px solid var(--ln)">
+      <div><label>اسم المخزن / القسم ${pi+1}</label>
+       <input value="${esc(pt)}" onchange="setWallPartName('${id}',${i},${pi},this.value)"></div>
+      <div><label>الصفر المعماري</label>
+       <input type="number" step="0.01" value="${esc(String(zv))}" placeholder="${esc(String(bd.zero||0))}"
+        onchange="setPartZeroVal('${id}',${i},'${esc(pt)}',this.value)"></div>
+     </div>`}).join("")}`:"";
+ const partZerosView=partsNonWall?`<div class="pc" style="margin:6px 0">أصفار المخازن / الأقسام: ${bd.parts.map(pt=>esc(pt)+": <b>"+getZero(bd,pt).toFixed(2)+"</b>").join(" · ")}</div>`:"";
  const sets=isAdmin?`<div class="st">بيانات المبنى <span class="tag" style="background:#8b5cf6">إدارة</span></div>
   <div class="row"><label>الاسم</label><input value="${esc(bd.name)}" onchange="S['${id}'].bs[${i}].name=this.value;touch('${id}',${i});save();battalion(ALL.find(x=>x.id==='${id}'))"></div>
   <div class="row"><label>النوع</label>
@@ -1381,6 +1420,7 @@ function battalion(b){
    </select>
   </div>
   ${wallZerosUI}
+  ${partZerosUI}
   <div class="row"><label>صورة المبنى</label>
    <input type="file" accept="image/*" style="max-width:220px" onchange="addImg('${id}',${i},this)">
   </div>
@@ -1393,9 +1433,9 @@ function battalion(b){
   <div class="kp" style="margin:8px 0">
    <div><small>الاسم</small><b>${esc(bd.name)}</b></div>
    <div><small>النوع</small><b>${esc(bd.type||"—")}</b></div>
-   ${isWall?"":`<div><small>الصفر المعماري</small><b>${bd.zero||"0"}</b></div>`}
+   ${isWall?"":`<div><small>${hasP?"الصفر الافتراضي":"الصفر المعماري"}</small><b>${bd.zero||"0"}</b></div>`}
   </div>
-  ${isWall?zerosView:""}
+  ${isWall?zerosView:partZerosView}
   ${bd.img?`<div class="img-wrap"><img src="${imgSrc(bd.img)}" alt=""></div>`:""}
   <div class="upd">آخر تحديث: ${fmtDate(bd.updated)||"—"}</div>
   <div class="pc" style="margin-top:8px">تعديل الاسم أو الحذف يتطلب صلاحية الإدارة
@@ -1415,8 +1455,9 @@ function battalion(b){
   ${pauseBtnP}
   <h2>${esc(bd.name)}${bd.paused?` <span class="tag" style="background:#6b7280">موقوف</span>`:""}</h2>
   ${bd.paused?`<div class="pc" style="background:var(--hd);padding:8px 12px;border-radius:8px;margin-bottom:10px;border-right:4px solid #6b7280">هذا المبنى <b>موقوف</b> — لا يدخل في حساب نسبة الإنجاز.</div>`:""}
+  ${plansBox(id,i,bd)}
   <div class="st">الأقسام</div><div class="grid">`+
-  bd.parts.map(pt=>{const zz=getZero(bd,pt);const sub=bd.type==="سور"?("الصفر: "+zz.toFixed(2)):"";return icard(ico(pt),pt,sub,pq(bd,pt),`nav('${id}',${i},'${pt}')`)}).join("")+`</div>`+setsBox;
+  bd.parts.map(pt=>{const zz=getZero(bd,pt);const sub="الصفر: "+zz.toFixed(2);return icard(ico(pt),pt,sub,pq(bd,pt),`nav('${id}',${i},'${pt}')`)}).join("")+`</div>`+setsBox;
   return;
  }
 
@@ -1455,7 +1496,7 @@ function battalion(b){
    <div class="it-b">
     <div class="it-g">
      <div><label>المنسوب</label><input type="number" step="0.01" value="${d.r??""}" placeholder="0.00" onchange="upd('${id}',${i},'${key}','r',this.value)"></div>
-     <div><label>فرق الارتفاع</label><div class="ro ab">${ds}</div></div>
+     <div><label>فرق الارتفاع</label><input type="number" step="0.01" value="${diff==null?"":diff.toFixed(2)}" placeholder="0.00" onchange="setDiff('${id}',${i},'${key}',${z},this.value)"></div>
      <div><label>نسبة الإنجاز</label>${pCell}</div>
     </div>
     ${quick}
@@ -1504,8 +1545,10 @@ function battalion(b){
  ${pauseBtn}
  <div class="bh"><div class="bi">${ico(pt||bd.name)}</div><div class="bt"><h2>${esc(pt||bd.name)}</h2><div class="pc">${esc(bd.type||"")}${hasP&&pt?" · "+esc(bd.name):""} · آخر تحديث ${fmtDate(bd.updated)||"—"}</div></div><div class="bpc" style="color:${bd.paused?"var(--mut)":col(tot)}">${bd.paused?"⏸":tot+"%"}</div></div>
  ${bd.paused?`<div class="pc" style="background:var(--hd);padding:8px 12px;border-radius:8px;margin-bottom:10px;border-right:4px solid #6b7280">هذا المبنى <b>موقوف</b> — لا يدخل في حساب نسبة الإنجاز الكلية للكتيبة/الشركة.</div>`:""}
+${plansBox(id,i,bd)}
+ ${isAdmin&&hasP?`<div class="row" style="margin:0 0 10px"><label>تعديل صفر «${esc(pt)}»</label><input type="number" step="0.01" value="${esc(String((bd.partZeros&&bd.partZeros[pt]!=null)?bd.partZeros[pt]:""))}" placeholder="${esc(String(bd.zero||0))}" style="max-width:140px" onchange="${isWall?"setWallZeroVal":"setPartZeroVal"}('${id}',${i},'${esc(pt)}',this.value)"></div>`:""}
  <div class="kp kp3">
-  <div><small>الصفر المعماري</small><b>${z.toFixed(2)}</b></div>
+  <div><small>${hasP?"صفر "+esc(pt):"الصفر المعماري"}</small><b>${z.toFixed(2)}</b></div>
   <div><small>خرسانات</small><b style="color:${col(Math.round(pr(bd,pt,"c")))}">${Math.round(pr(bd,pt,"c"))}%</b></div>
   <div><small>تشطيبات</small><b style="color:${col(Math.round(pr(bd,pt,"f")))}">${Math.round(pr(bd,pt,"f"))}%</b></div>
  </div>
@@ -1674,6 +1717,96 @@ async function storeImage(file){
   if(idb){const id="img:"+Date.now().toString(36)+Math.random().toString(36).slice(2,6);IMG[id]=d;idbPut(id,d);return id}
   return d;
 }
+
+// ========== PER-PART ARCHITECTURAL ZERO (stores / sections) ==========
+function setDiff(id,i,key,z,v){
+  if(v===""||v==null){upd(id,i,key,"r","");return}
+  const d=parseFloat(v);if(isNaN(d))return;
+  upd(id,i,key,"r",(Number(z)+d).toFixed(2));
+}
+function setPartZeroVal(id,i,pt,val){
+  if(!isAdmin){requireAdmin(()=>rerender(id));return}
+  const b=S[id].bs[i];
+  if(!b.partZeros)b.partZeros={};
+  if(val===""||val==null)delete b.partZeros[pt];else b.partZeros[pt]=val;
+  touch(id,i);save();toast("تم حفظ الصفر المعماري لـ «"+pt+"»");rerender(id);
+}
+
+// ========== PLAN IMAGES (any number per building) ==========
+const planList=b=>Array.isArray(b&&b.plans)?b.plans:[];
+const planLinks=b=>Array.isArray(b&&b.planLinks)?b.planLinks:[];
+function plansBox(id,i,bd){
+  const L=planList(bd),K=planLinks(bd);
+  const th=L.map((r,n)=>{
+    const s=imgSrc(r);
+    return `<div class="pl">${s?`<img src="${s}" alt="مخطط ${n+1}" onclick="openPlans('${id}',${i},${n})">`:`<span class="pc">(غير متاحة على هذا الجهاز)</span>`}<span class="pl-n">${n+1}</span>${isAdmin?`<button class="x pl-x" onclick="delPlan('${id}',${i},${n})">✕</button>`:""}</div>`;
+  }).join("");
+  const add=isAdmin
+    ?`<label class="plbtn">➕ إضافة صور المخطط<input type="file" accept="image/*" multiple style="display:none" onchange="addPlans('${id}',${i},this)"></label>`
+    :`<button class="g" onclick="requireAdmin(()=>rerender('${id}'))">➕ إضافة صورة (يتطلب إدارة)</button>`;
+  const lk=K.map(k=>`<div class="plk"><a href="${esc(k.url)}" target="_blank" rel="noopener noreferrer">📁 ${esc(k.name||"رابط Drive")}</a>${isAdmin?`<button class="x pl-x2" onclick="delPlanLink('${id}',${i},'${esc(k.id)}')">✕</button>`:""}</div>`).join("");
+  const lkAdd=isAdmin?`<div class="plk-add"><input id="pk-n-${id}-${i}" placeholder="اسم الرابط (اختياري)"><input id="pk-u-${id}-${i}" type="url" dir="ltr" placeholder="https://drive.google.com/..."><button class="g" onclick="addPlanLink('${id}',${i})">➕ إضافة رابط</button></div>`:"";
+  const lkSec=(K.length||isAdmin)?`<div class="plk-h">🔗 روابط Drive (المخططات والملفات)</div>${lk||`<div class="pc" style="margin-bottom:6px">لا توجد روابط بعد.</div>`}${lkAdd}`:"";
+  return `<div class="plans"><div class="plans-h"><span>🗺️ صور المخطط ${L.length?`<small>(${L.length}) — اضغط على الصورة لفتح المخطط</small>`:""}</span></div>${L.length?`<div class="plans-g">${th}</div>`:`<div class="pc" style="margin-bottom:8px">لا توجد صور مخطط لهذا المبنى بعد.</div>`}${add}${lkSec}</div>`;
+}
+function addPlanLink(id,i){
+  if(!isAdmin){requireAdmin(()=>rerender(id));return}
+  let u=(document.getElementById("pk-u-"+id+"-"+i).value||"").trim();
+  const n=(document.getElementById("pk-n-"+id+"-"+i).value||"").trim();
+  if(!u){toast("اكتب أو الصق رابط Drive");return}
+  if(!/^https?:\/\//i.test(u))u="https://"+u;
+  try{new URL(u)}catch(e){toast("الرابط غير صحيح");return}
+  const b=S[id].bs[i];const arr=planLinks(b).slice();
+  arr.push({id:uid(),url:u,name:n});b.planLinks=arr;
+  touch(id,i);save();toast("تمت إضافة الرابط");rerender(id);
+}
+function delPlanLink(id,i,lid){
+  if(!isAdmin){requireAdmin(()=>rerender(id));return}
+  confirmModal("حذف الرابط","هل تريد حذف هذا الرابط؟",()=>{
+    const b=S[id].bs[i];b.planLinks=planLinks(b).filter(x=>x.id!==lid);
+    touch(id,i);save();toast("تم حذف الرابط");rerender(id)})
+}
+async function addPlans(id,i,input){
+  if(!isAdmin){toast("رفع المخططات للإدارة فقط");requireAdmin(()=>rerender(id));input.value="";return}
+  const files=[...input.files];if(!files.length)return;
+  toast("جاري معالجة "+files.length+" صورة...");
+  const b=S[id].bs[i];
+  const arr=planList(b).slice();
+  for(const f of files){arr.push(await storeImage(f))}
+  b.plans=arr;
+  touch(id,i);save();toast("تمت إضافة "+files.length+" صورة مخطط");rerender(id);
+}
+function delPlan(id,i,n){
+  if(!isAdmin){requireAdmin(()=>rerender(id));return}
+  confirmModal("حذف صورة المخطط","هل تريد حذف صورة المخطط؟",()=>{
+    const b=S[id].bs[i];const arr=planList(b).slice();arr.splice(n,1);b.plans=arr;
+    touch(id,i);save();toast("تم حذف الصورة");rerender(id)})
+}
+// full-screen plan viewer: swipe/next-prev + tap to zoom
+const PV={id:null,i:0,n:0};
+function pvShow(){
+  const b=(S[PV.id]||{bs:[]}).bs[PV.i];const L=planList(b);if(!L.length){closePlans();return}
+  PV.n=Math.max(0,Math.min(L.length-1,PV.n));
+  document.getElementById("pv-i").src=imgSrc(L[PV.n])||"";
+  document.getElementById("pv-s").classList.remove("z");
+  document.getElementById("pv-c").textContent="🗺️ "+(b.name||"")+" — مخطط "+(PV.n+1)+" / "+L.length;
+  const multi=L.length>1;
+  document.querySelectorAll(".pv-n").forEach(x=>x.style.display=multi?"":"none");
+}
+function openPlans(id,i,n){PV.id=id;PV.i=i;PV.n=n||0;pvShow();document.getElementById("pv").classList.add("show")}
+function closePlans(){document.getElementById("pv").classList.remove("show")}
+function pvGo(d){const L=planList(S[PV.id].bs[PV.i]);if(!L.length)return;PV.n=(PV.n+d+L.length)%L.length;pvShow()}
+function pvZoom(){if(window.__pvSw&&Date.now()-window.__pvSw<400)return;document.getElementById("pv-s").classList.toggle("z")}
+document.addEventListener("keydown",e=>{
+  if(!document.getElementById("pv").classList.contains("show"))return;
+  if(e.key==="Escape")closePlans();else if(e.key==="ArrowLeft")pvGo(1);else if(e.key==="ArrowRight")pvGo(-1);
+});
+(function(){let x0=null,y0=null;const s=()=>document.getElementById("pv-s");
+  document.addEventListener("touchstart",e=>{if(e.target.closest&&e.target.closest("#pv-s")&&!s().classList.contains("z")&&e.touches.length===1){x0=e.touches[0].clientX;y0=e.touches[0].clientY}else x0=null},{passive:true});
+  document.addEventListener("touchend",e=>{if(x0===null)return;const t=e.changedTouches[0],dx=t.clientX-x0,dy=t.clientY-y0;x0=null;
+    if(Math.abs(dx)>60&&Math.abs(dx)>Math.abs(dy)*1.5){e.preventDefault&&0;pvGo(dx<0?1:-1);window.__pvSw=Date.now()}},{passive:true});
+})();
+
 function openLB(src){if(!src)return;document.getElementById("lbi").src=src;document.getElementById("lb").classList.add("show")}
 function closeLB(){document.getElementById("lb").classList.remove("show")}
 
