@@ -285,6 +285,16 @@ details.dt>summary{cursor:pointer;font-weight:bold;color:var(--ac);font-size:13p
 .tm-i{flex:1;min-width:0}
 .tm-i b{display:block;font-size:14.5px}
 .tm-i small{display:block;color:var(--mut);font-size:12px;margin-top:2px}
+.tm-del{flex:none;width:34px;height:34px;border-radius:50%;padding:0;font-size:14px;background:transparent;color:var(--bd);border:1px solid var(--bd)}
+.tm-del.cf{width:auto;border-radius:17px;padding:0 10px;font-size:12px;background:var(--bd);color:#fff}
+.tm-ed{flex:none;width:34px;height:34px;border-radius:50%;padding:0;font-size:14px;background:transparent;color:var(--ac);border:1px solid var(--ac)}
+.tm-f{margin-top:12px;padding:12px;border:1px dashed #d4a21f;border-radius:10px;background:var(--hd)}
+.tm-f h4{margin:0 0 8px;font-size:14px}
+.tm-f input{margin-bottom:8px;font-size:15px}
+.tm-f .opt{font-size:11px;color:var(--mut);margin:-4px 0 8px}
+.tm-f .acts{display:flex;gap:8px}.tm-f .acts button{flex:1}
+.tm-lock{display:block;margin:12px auto 0;background:transparent;color:var(--mut);border:1px solid var(--ln);padding:7px 14px;font-size:12px}
+.tm-empty{text-align:center;color:var(--mut);padding:16px;font-size:13px}
 .tm-a{display:flex;gap:6px}
 .tm-a a{text-decoration:none;width:34px;height:34px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:var(--card);border:1px solid var(--ln);font-size:15px}
 #pv{position:fixed;inset:0;background:rgba(0,0,0,.94);z-index:1001;display:none}
@@ -453,6 +463,7 @@ const KEY="kataeb_v2";
 const EMBEDDED_DATA={"signal":{"bs":[],"land":0},"radar47":{"bs":[],"land":0},"arab3":{"bs":[],"land":0},"arab4":{"bs":[],"land":0},"platoon":{"bs":[],"land":0},"takmili1":{"bs":[],"land":0},"takmili2":{"bs":[],"land":0},"border":{"bs":[],"land":0},"border1":{"bs":[{"k":"s1","name":"المخازن الإدارية ٦ عين (٥ مخازن)","type":"مبنى","zero":"0","it":{},"updated":1796745312357,"parts":["مخزن ١","مخزن ٢","مخزن ٣","مخزن ٤","مخزن ٥"]},{"k":"s2","name":"مخزن ٣ عين","type":"مبنى","zero":"0","it":{},"updated":1796745312357},{"k":"s3","name":"مبنى القيادة","type":"مبنى","zero":"0","it":{},"updated":1796745312357,"parts":["دور أرضي","دور أول","دور أول علوي"]},{"k":"s4","name":"الأسوار","type":"سور","zero":"0","it":{},"updated":1796745312357},{"k":"s5","name":"ساري العلم","type":"مبنى","zero":"0","it":{},"updated":1796745312357},{"k":"s6","name":"منصة المشاهدة","type":"مبنى","zero":"0","it":{},"updated":1796745312357}],"land":0,"seeded":1},"border2":{"bs":[{"k":"s1","name":"مبيت جنود ١","type":"مبنى","zero":"0","it":{},"updated":1796745312357,"parts":["دور أرضي","دور أول","دور أول علوي"]},{"k":"s2","name":"مبيت جنود ٢","type":"مبنى","zero":"0","it":{},"updated":1796745312357,"parts":["دور أرضي","دور أول","دور أول علوي"]},{"k":"s3","name":"مبيت جنود ٣","type":"مبنى","zero":"0","it":{},"updated":1796745312357,"parts":["دور أرضي","دور أول","دور أول علوي"]},{"k":"s4","name":"ميس الجنود","type":"مبنى","zero":"0","it":{},"updated":1796745312357}],"land":0,"seeded":1},"border3":{"bs":[{"k":"s1","name":"استكمال تشطيب العيادة وسقف مبنى العيادة","type":"مبنى","zero":"0","it":{},"updated":1796745312357},{"k":"s2","name":"غرفة الأمن","type":"مبنى","zero":"0","it":{},"updated":1796745312357},{"k":"s3","name":"المظلات (٣ مظلات)","type":"مبنى","zero":"0","it":{},"updated":1796745312357,"parts":["مظلة ١","مظلة ٢","مظلة ٣"]},{"k":"s4","name":"الموقع العام","type":"مبنى","zero":"0","it":{},"updated":1796745312357,"parts":["كهرباء","مياه","صرف","تنسيق الموقع العام","طرق الموقع العام"]}],"land":0,"seeded":1,"mat":{"ironOut":0,"ironUsed":0,"cementOut":0,"cementUsed":0,"concrete":0,"cem":[],"con":[]}},"signal1":{"bs":[{"k":"s1","name":"غرفة الأمن","type":"مبنى","zero":"0","it":{},"updated":1796735421430},{"k":"s2","name":"المبنى الإداري","type":"مبنى","zero":"0","it":{},"updated":1796735421430,"parts":["دور أرضي","دور أول"]},{"k":"s3","name":"مبنى الديزل","type":"مبنى","zero":"0","it":{},"updated":1796735421430},{"k":"s4","name":"خزان وقود","type":"مبنى","zero":"0","it":{},"updated":1796735421430},{"k":"s5","name":"أبراج المراقبة (٤ أبراج)","type":"مبنى","zero":"0","it":{},"updated":1796735421430,"parts":["برج ١","برج ٢","برج ٣","برج ٤"]},{"k":"s6","name":"السور","type":"سور","zero":"0","it":{},"updated":1796735421430},{"k":"s7","name":"برج الإشارة ستيل","type":"مبنى","zero":"0","it":{},"updated":1796735421430},{"k":"s8","name":"الموقع العام","type":"مبنى","zero":"0","it":{},"updated":1796735421430},{"k":"s9","name":"تشطيبات داخلية وخارجية","type":"مبنى","zero":"0","it":{},"updated":1796735421430},{"k":"s10","name":"بوابات حديد داخلي وخارجي","type":"مبنى","zero":"0","it":{},"updated":1796735421430}],"land":0,"seeded":1},"radar471":{"bs":[{"k":"s1","name":"غرفة الأمن","type":"مبنى","zero":"0","it":{},"updated":1796735421432},{"k":"s2","name":"المخازن (٢ مخزن ٥×٦)","type":"مبنى","zero":"0","it":{},"updated":1796735421432,"parts":["مخزن ١","مخزن ٢"]},{"k":"s3","name":"ميس الجنود","type":"مبنى","zero":"0","it":{},"updated":1796735421432},{"k":"s4","name":"مبيت جنود","type":"مبنى","zero":"0","it":{},"updated":1796735421432,"parts":["دور أرضي","دور أول"]},{"k":"s5","name":"مبيت ضباط","type":"مبنى","zero":"0","it":{},"updated":1796735421432},{"k":"s6","name":"قيادة الكتيبة","type":"مبنى","zero":"0","it":{},"updated":1796735421432,"parts":["دور أرضي","دور أول"]},{"k":"s7","name":"غرفة المحول","type":"مبنى","zero":"0","it":{},"updated":1796735421432},{"k":"s8","name":"غرفة المولد","type":"مبنى","zero":"0","it":{},"updated":1796735421432},{"k":"s9","name":"غرفة الفايبر","type":"مبنى","zero":"0","it":{},"updated":1796735421432},{"k":"s10","name":"غرفة الإرسال","type":"مبنى","zero":"0","it":{},"updated":1796735421432},{"k":"s11","name":"مكتب نقطة التوجيه","type":"مبنى","zero":"0","it":{},"updated":1796735421432},{"k":"s12","name":"مكتب نقطة الوقود","type":"مبنى","zero":"0","it":{},"updated":1796735421432},{"k":"s13","name":"مظلات خرسانية ٦ عين (٤ مظلات)","type":"مبنى","zero":"0","it":{},"updated":1796735421432,"parts":["مظلة ١","مظلة ٢","مظلة ٣","مظلة ٤"]},{"k":"s14","name":"مظلات خرسانية ٣ عين (٣ مظلات)","type":"مبنى","zero":"0","it":{},"updated":1796735421432,"parts":["مظلة ١","مظلة ٢","مظلة ٣"]},{"k":"s15","name":"مظلات معدنية ٥ عين (٢ مظلة)","type":"مبنى","zero":"0","it":{},"updated":1796735421432,"parts":["مظلة ١","مظلة ٢"]},{"k":"s16","name":"خزانات الوقود (٣ خزانات)","type":"مبنى","zero":"0","it":{},"updated":1796735421432,"parts":["خزان ١","خزان ٢","خزان ٣"]},{"k":"s17","name":"المباني العسكرية","type":"مبنى","zero":"0","it":{},"updated":1796735421432},{"k":"s18","name":"سرية الرشاشات","type":"مبنى","zero":"0","it":{},"updated":1796735421432},{"k":"s19","name":"دشم رادار يونيفرسال (٢ دشمة)","type":"مبنى","zero":"0","it":{},"updated":1796735421432,"parts":["دشمة ١","دشمة ٢"]},{"k":"s20","name":"مبنى القيادة النصف مدفون","type":"مبنى","zero":"0","it":{},"updated":1796735421432},{"k":"s21","name":"أبراج المراقبة (٤ أبراج)","type":"مبنى","zero":"0","it":{},"updated":1796735421432,"parts":["برج ١","برج ٢","برج ٣","برج ٤"]},{"k":"s22","name":"السور","type":"سور","zero":"0","it":{},"updated":1796735421432},{"k":"s23","name":"طبنات السور","type":"سور","zero":"0","it":{},"updated":1796735421432},{"k":"s24","name":"الموقع العام","type":"مبنى","zero":"0","it":{},"updated":1796735421432}],"land":0,"seeded":1},"cfg":{}};
 const EMBEDDED_TS=1796745312357;
 const EMBEDDED_IMGS={};
+const EMBEDDED_TEAM=null;
 /*__EMBEDDED_END__*/
 let S={};
 try{
@@ -1029,7 +1040,7 @@ async function saveHTMLFile(){
   }
   const ids=[...new Set(sStr.match(/img:[a-z0-9]+/g)||[])];
   const imgs={};ids.forEach(k=>{if(IMG[k])imgs[k]=IMG[k]});
-  const block="/*__EMBEDDED_START__*/\nconst EMBEDDED_DATA="+esc2(sStr)+";\nconst EMBEDDED_TS="+Date.now()+";\nconst EMBEDDED_IMGS="+esc2(JSON.stringify(imgs))+";\n/*__EMBEDDED_END__*/";
+  const block="/*__EMBEDDED_START__*/\nconst EMBEDDED_DATA="+esc2(sStr)+";\nconst EMBEDDED_TS="+Date.now()+";\nconst EMBEDDED_IMGS="+esc2(JSON.stringify(imgs))+";\nconst EMBEDDED_TEAM="+esc2(JSON.stringify(typeof teamSnapshot==="function"?teamSnapshot():null))+";\n/*__EMBEDDED_END__*/";
   function inject(src){
     if(!src||typeof src!=="string")return null;
     if(!re.test(src))return null;
@@ -1783,22 +1794,70 @@ async function storeImage(file){
 
 // ========== PER-PART ARCHITECTURAL ZERO (stores / sections) ==========
 // ===== طاقم المشروع =====
-const TEAM=[
+const TEAM_DEFAULT=[
  {n:"م/ مصطفي صالح",r:"مدير المشاريع",ph:""},
  {n:"م/ عمار خضر",r:"مدير التخطيط والمساحه",ph:""},
  {n:"م/ محمود سيد",r:"مكتب فني مساحه",ph:""},
  {n:"م/ محمد حسن",r:"مدير الاساسات",ph:""},
  {n:"م/ محمد زيدان",r:"مدير مشروع كتائب راس الحكمه",ph:""},
  {n:"م/ محمد فريد",r:"مدير المكتب الفني المدني",ph:""},
+ {n:"م/ أحمد خميس",r:"مدير المكتب الفني",ph:""},
  {n:"م/ أحمد جمال",r:"QC",ph:""}
 ];
-function openTeam(){
-  document.getElementById("tmL").innerHTML=TEAM.map(t=>{
+const TEAM_KEY="kataeb_team";
+let TEAM=(function(){
+  let loc=null;try{loc=JSON.parse(localStorage.getItem(TEAM_KEY)||"null")}catch(e){}
+  let emb=null;try{emb=(typeof EMBEDDED_TEAM!=="undefined")?EMBEDDED_TEAM:null}catch(e){}
+  const ok=x=>x&&Array.isArray(x.list);
+  let pick=null;
+  if(ok(loc)&&ok(emb))pick=(+emb.ts||0)>(+loc.ts||0)?emb:loc;
+  else pick=ok(loc)?loc:(ok(emb)?emb:null);
+  return pick?pick.list:JSON.parse(JSON.stringify(TEAM_DEFAULT));
+})();
+let teamTs=0;
+function teamSave(){teamTs=Date.now();try{localStorage.setItem(TEAM_KEY,JSON.stringify({ts:teamTs,list:TEAM}))}catch(e){toast("خطأ في الحفظ")}}
+function teamSnapshot(){let t=null;try{t=JSON.parse(localStorage.getItem(TEAM_KEY)||"null")}catch(e){}return t&&Array.isArray(t.list)?t:{ts:Date.now(),list:TEAM}}
+let tmEdit=-1,tmPend=-1;
+function openTeam(){tmEdit=-1;tmPend=-1;renderTeam();document.getElementById("team").classList.add("show")}
+function renderTeam(){
+  const rows=TEAM.map((t,i)=>{
     const ini=(t.n.replace(/^م\/\s*/,"")||"?").charAt(0);
     const ph=(t.ph||"").replace(/[^\d+]/g,"");
     const wa=ph.replace(/^\+/,"").replace(/^0/,"20");
-    return `<div class="tm-p"><div class="tm-av">${esc(ini)}</div><div class="tm-i"><b>${esc(t.n)}</b><small>${esc(t.r)}</small></div>${ph?`<div class="tm-a"><a href="tel:${ph}" aria-label="اتصال">📞</a><a href="https://wa.me/${wa}" target="_blank" rel="noopener" aria-label="واتساب">💬</a></div>`:""}</div>`}).join("");
-  document.getElementById("team").classList.add("show");
+    const adm=isAdmin?`<button class="tm-ed" onclick="tmStartEdit(${i})" aria-label="تعديل">✏️</button><button class="tm-del${tmPend===i?" cf":""}" onclick="tmDel(${i})" aria-label="حذف">${tmPend===i?"تأكيد الحذف؟":"🗑"}</button>`:"";
+    return `<div class="tm-p"><div class="tm-av">${esc(ini)}</div><div class="tm-i"><b>${esc(t.n)}</b><small>${esc(t.r)}</small>${isAdmin&&ph?`<small dir="ltr" style="text-align:right">${esc(ph)}</small>`:""}</div>${ph?`<div class="tm-a"><a href="tel:${ph}" aria-label="اتصال">📞</a><a href="https://wa.me/${wa}" target="_blank" rel="noopener" aria-label="واتساب">💬</a></div>`:""}${adm}</div>`}).join("");
+  let foot="";
+  if(isAdmin){
+    const e=tmEdit>=0?TEAM[tmEdit]:null;
+    foot=`<div class="tm-f"><h4>${e?"✏️ تعديل بيانات مهندس":"➕ إضافة مهندس جديد"}</h4>
+      <input id="tmN" placeholder="الاسم (مثال: م/ أحمد علي)" value="${e?esc(e.n):""}">
+      <input id="tmR" placeholder="الوظيفة (مثال: مهندس موقع)" value="${e?esc(e.r):""}">
+      <input id="tmP" type="tel" inputmode="tel" dir="ltr" placeholder="رقم الهاتف (اختياري)" value="${e?esc(e.ph||""):""}">
+      <div class="opt">رقم الهاتف اختياري — لو أضفته هيظهر زرار اتصال وواتساب</div>
+      <div class="acts"><button class="s" onclick="tmSave()">${e?"حفظ التعديل":"إضافة"}</button>${e?`<button class="g" onclick="tmEdit=-1;renderTeam()">إلغاء</button>`:""}</div></div>`;
+  }else{
+    foot=`<button class="tm-lock" onclick="tmLogin()">🔒 إدارة الطاقم</button>`;
+  }
+  document.getElementById("tmL").innerHTML=(rows||'<div class="tm-empty">لا يوجد أعضاء في الطاقم</div>')+foot;
+}
+function tmLogin(){closeTeam();askPass(()=>openTeam())}
+function tmStartEdit(i){tmEdit=i;tmPend=-1;renderTeam();const n=document.getElementById("tmN");if(n)n.scrollIntoView({block:"center"})}
+function tmDel(i){
+  if(!isAdmin)return;
+  if(tmPend!==i){tmPend=i;renderTeam();setTimeout(()=>{if(tmPend===i){tmPend=-1;renderTeam()}},3500);return}
+  TEAM.splice(i,1);tmPend=-1;tmEdit=-1;teamSave();renderTeam();toast("تم حذف المهندس");
+}
+function tmSave(){
+  if(!isAdmin)return;
+  const n=document.getElementById("tmN").value.trim();
+  const r=document.getElementById("tmR").value.trim();
+  const ph=document.getElementById("tmP").value.trim();
+  if(!n){toast("اكتب اسم المهندس");return}
+  if(ph&&!/^\+?[\d\s\-]{7,}$/.test(ph)){toast("رقم الهاتف غير صحيح");return}
+  const o={n:n,r:r,ph:ph};
+  if(tmEdit>=0){TEAM[tmEdit]=o;toast("تم حفظ التعديل")}
+  else{TEAM.push(o);toast("تمت إضافة المهندس")}
+  tmEdit=-1;teamSave();renderTeam();
 }
 function closeTeam(){document.getElementById("team").classList.remove("show")}
 document.addEventListener("keydown",e=>{if(e.key==="Escape")closeTeam()});
