@@ -573,7 +573,11 @@ const avg=a=>a.length?a.reduce((x,y)=>x+y,0)/a.length:0;
 const PT=b=>b.parts&&b.parts.length?b.parts:[""];
 const kk=(pt,k)=>pt?pt+"~"+k:k;
 const itOn=(b,pt,k)=>{const d=b.it[kk(pt,k)];return !!d&&((d.r!==""&&d.r!=null)||(+d.p||0)>0)};
-const itAct=(b,pt,t)=>IT.filter(i=>i[2]==t&&(!i[3]||itOn(b,pt,i[0])));
+// الأدوار المتكررة (أول، ثاني، علوي...) تبدأ البنود فيها من الأعمدة: بدون حفر/إحلال/عاديات/مسلحات/رقاب، وبدون دكات الأرضيات
+const FOUND=["dig","fill","lean","rc","neck","floor"];
+const isRepFloor=pt=>{if(!pt)return false;const n=String(pt).replace(/[أإآ]/g,"ا").replace(/ى/g,"ي").replace(/ة/g,"ه");return /^(ال)?(دور|طابق)/.test(n.trim())&&!/ارضي|بدروم|سرداب|قبو/.test(n)};
+const itHid=(b,pt,k)=>FOUND.includes(k)&&isRepFloor(pt);
+const itAct=(b,pt,t)=>IT.filter(i=>i[2]==t&&!itHid(b,pt,i[0])&&(!i[3]||itOn(b,pt,i[0])));
 const bp=(b,t)=>avg(PT(b).flatMap(pt=>itAct(b,pt,t).map(i=>+(b.it[kk(pt,i[0])]?.p)||0)));
 // Progress of a building. Includes custom/extra items. Paused buildings are filtered in bnp().
 const bt=b=>{
@@ -950,6 +954,7 @@ function exportCompanyCSV(id){
     pts.forEach(pt=>{
       const z = getZero(bd,pt);
       IT.forEach(it=>{
+        if(itHid(bd,pt,it[0]))return;
         const key = kk(pt,it[0]);
         const d = bd.it[key]||{};
         const r = d.r===""||d.r==null?"":+d.r;
@@ -1212,6 +1217,7 @@ function exportCSV(){
       const pts=PT(b);
       pts.forEach(pt=>{
         IT.forEach(it=>{
+          if(itHid(b,pt,it[0]))return;
           const key=kk(pt,it[0]);const d=b.it[key]||{};
           const r=d.r===""||d.r==null?"":+d.r;
           const z=getZero(b,pt);
@@ -1517,7 +1523,7 @@ function battalion(b){
 
  const pt=V.pt||"",z=getZero(bd,pt);
  const pL=p=>p>=100?"مكتمل":p>0?"جاري":"لم يبدأ";
- const rows=t=>IT.filter(k=>k[2]==t).map(k=>{
+ const rows=t=>IT.filter(k=>k[2]==t&&!itHid(bd,pt,k[0])).map(k=>{
   const key=kk(pt,k[0]);const d=bd.it[key]||{};
   const r=d.r===""||d.r==null?null:+d.r;
   const diff=r==null?null:(r-z);
@@ -2379,11 +2385,11 @@ function unitAns(u){const bs=UB(u),p=P(u),a=getAnalysis(u.id),sl=bs.map(b=>({n:b
  if(a)h+=isAdmin?`<br>الجدول: <b>${statusLabel(a.status)}</b> · متبقي ${a.remDays} يوم`+(a.expected!=null?` · المتوقع ${a.expected}%`:""):`<br>الانتهاء: ${fmtD(a.endDate)}`;
  return h}
 function bldAns(h){const{u,b,pt}=h,p=pt?pq(b,pt):bp0(b),c=R(pt?pr(b,pt,"c"):bp(b,"c")),f=R(pt?pr(b,pt,"f"):bp(b,"f")),low=[];
- (pt?[pt]:PT(b)).forEach(t=>IT.forEach(it=>{if(it[3]&&!itOn(b,t,it[0]))return;const v=+(b.it[kk(t,it[0])]?.p)||0;if(v<100)low.push({t:it[1]+(t&&!pt?" — "+t:""),v})}));low.sort((x,y)=>x.v-y.v);
+ (pt?[pt]:PT(b)).forEach(t=>IT.forEach(it=>{if(itHid(b,t,it[0])||(it[3]&&!itOn(b,t,it[0])))return;const v=+(b.it[kk(t,it[0])]?.p)||0;if(v<100)low.push({t:it[1]+(t&&!pt?" — "+t:""),v})}));low.sort((x,y)=>x.v-y.v);
  return`<b>${esc(b.name)}${pt?" / "+esc(pt):""}</b> <span class="pc">${esc(coName(u))}</span> — ${pcs(p)}${bars(p)}خرسانات ${pcs(c)} · تشطيبات ${pcs(f)}<br><span class="pc">آخر تحديث: ${fmtDate(b.updated)||"—"}</span>`+(!pt&&b.parts?tb(["القسم","الإنجاز"],b.parts.map(t=>[esc(t),pcs(pq(b,t))])):"")+(low.length?`<br>أقل البنود: ${low.slice(0,4).map(x=>esc(x.t)+" ("+x.v+"%)").join(" · ")}`:"<br>✅ كل البنود مكتملة")}
 function itemAns(its,bl,sc,lvl){
  if(bl.length)return bl.slice(0,3).map(h=>{const b=h.b,pts=h.pt?[h.pt]:PT(b),rows=[];
-  its.forEach(it=>pts.forEach(p=>{const z=getZero(b,p);const d=b.it[kk(p,it[0])]||{},has=d.r!==""&&d.r!=null;if(lvl&&!has)return;rows.push([esc(it[1]+(p?" — "+p:"")),pcs(+d.p||0),has?(+d.r).toFixed(2):"—",has?((+d.r-z)>0?"+":"")+(+d.r-z).toFixed(2):"—"])}));
+  its.forEach(it=>pts.forEach(p=>{if(itHid(b,p,it[0]))return;const z=getZero(b,p);const d=b.it[kk(p,it[0])]||{},has=d.r!==""&&d.r!=null;if(lvl&&!has)return;rows.push([esc(it[1]+(p?" — "+p:"")),pcs(+d.p||0),has?(+d.r).toFixed(2):"—",has?((+d.r-z)>0?"+":"")+(+d.r-z).toFixed(2):"—"])}));
   return`<b>${esc(b.name)}${h.pt?" / "+esc(h.pt):""}</b> <span class="pc">الصفر المعماري ${getZero(b,h.pt||"").toFixed(2)}</span>`+(rows.length?tb(["البند","الإنجاز","المنسوب","الفرق"],rows):`<div class="pc">لا توجد مناسيب مسجلة.</div>`)}).join("");
  const B=sc.flatMap(u=>UB(u).map(b=>({u,b}))),val=(b,it)=>avg(PT(b).map(p=>+(b.it[kk(p,it[0])]?.p)||0));
  if(its.length>1)return`<b>${esc(sc.length===1?coName(sc[0]):"كل المشروع")}</b>`+tb(["البند","متوسط الإنجاز"],its.map(it=>[esc(it[1]),pcs(R(avg(B.map(x=>val(x.b,it)))))]))+`<div class="pc">المتوسط العام ${pcs(R(avg(its.map(it=>avg(B.map(x=>val(x.b,it)))))))}</div>`;
@@ -2394,7 +2400,7 @@ function lvlAns(its,bl,sc){
  return{h:itemAns(its,bl,sc,true),c:["نسبة إنجاز "+bl[0].b.name,"ملاحظات"]}}
 function rankAns(nq,sc,us){const H=w=>nq.includes(w),low=["اقل","ابطا","اضعف","اسوا"].some(H);
  const nn=us.length?0:Math.min(12,+((nq.match(/\d+/)||[])[0])||0);let rows,lab;
- if(H("بند")){const B=sc.flatMap(UB);rows=IT.map(it=>({n:esc(it[1]),p:R(avg(B.flatMap(b=>PT(b).filter(pt=>!it[3]||itOn(b,pt,it[0])).map(pt=>+(b.it[kk(pt,it[0])]?.p)||0))))}));lab="البنود"}
+ if(H("بند")){const B=sc.flatMap(UB);rows=IT.map(it=>({n:esc(it[1]),p:R(avg(B.flatMap(b=>PT(b).filter(pt=>!itHid(b,pt,it[0])&&(!it[3]||itOn(b,pt,it[0]))).map(pt=>+(b.it[kk(pt,it[0])]?.p)||0))))}));lab="البنود"}
  else if(H("مبن")||H("مبان")||H("سور")||sc.length===1){rows=sc.flatMap(u=>UB(u).map(b=>({n:nmx(b,u),p:bp0(b)})));lab="المباني"}
  else{rows=sc.filter(u=>UB(u).length).map(u=>({n:esc(coName(u)),p:P(u)}));lab="الكتائب/الشركات"}
  rows.sort((a,b)=>low?a.p-b.p:b.p-a.p);const t=rows.slice(0,nn||5);
@@ -2437,7 +2443,7 @@ function adviceAns(sc,single){
   if(a){s+={overdue:40,behind:30,risk:25}[a.status]||0;if(a.gap<0)s-=a.gap;s+=Math.min(30,isFinite(a.needPerDay)?a.needPerDay*10:30);if(a.status!=="ok")why.push(statusLabel(a.status)+(a.remDays<0?" "+Math.abs(a.remDays)+" يوم":""));if(isFinite(a.needPerDay)&&a.needPerDay>0)why.push("المطلوب "+a.needPerDay.toFixed(1)+"% يوميًا")}
   const last=Math.max(0,...bs.map(b=>+b.updated||0)),st=last?Math.round((Date.now()-last)/864e5):0;if(st>14){s+=8;why.push("بدون تحديث "+st+" يوم")}
   if(p<40)why.push("إنجاز منخفض "+p+"%");
-  const ia=IT.filter(it=>!it[3]||bs.some(b=>PT(b).some(pt=>itOn(b,pt,it[0])))).map(it=>({n:it[1],p:avg(bs.flatMap(b=>PT(b).filter(pt=>!it[3]||itOn(b,pt,it[0])).map(pt=>+(b.it[kk(pt,it[0])]?.p)||0)))})).filter(x=>x.p<100).sort((x,y)=>x.p-y.p).slice(0,3);
+  const ia=IT.filter(it=>!it[3]||bs.some(b=>PT(b).some(pt=>itOn(b,pt,it[0])))).map(it=>({n:it[1],p:avg(bs.flatMap(b=>PT(b).filter(pt=>!itHid(b,pt,it[0])&&(!it[3]||itOn(b,pt,it[0]))).map(pt=>+(b.it[kk(pt,it[0])]?.p)||0)))})).filter(x=>x.p<100).sort((x,y)=>x.p-y.p).slice(0,3);
   const sb=bs.map(b=>({n:b.name,p:bp0(b)})).filter(x=>x.p<100).sort((x,y)=>x.p-y.p).slice(0,4);
   return{u,p,s,why,ia,sb}}).filter(Boolean).sort((x,y)=>y.s-x.s);
  if(!rows.length)return{h:"✅ مفيش وحدات محتاجة تسريع — كلها مكتملة أو لسه بدون مباني.",c:["ملخص عام"]};
