@@ -1,15 +1,14 @@
-# Union Consult — ملفات الاستضافة
+Union Consult — ملفات الاستضافة والتثبيت
 
-ارفع كل محتويات هذا المجلد إلى جذر الاستضافة (HTTPS مطلوب لتثبيت التطبيق).
+ارفع كل الملفات التالية على استضافة HTTPS (نفس المجلد):
 
-## الملفات
-- index.html          التطبيق الرئيسي
-- manifest.webmanifest  إعدادات التطبيق
-- sw.js               Service Worker (للعمل دون اتصال وتفعيل التثبيت)
-- icon-192.png / icon-512.png / apple-touch-icon.png / favicon-32.png
+- index.html
+- manifest.webmanifest
+- sw.js
+- icon-192.png
+- icon-512.png
+- apple-touch-icon.png
+- favicon-32.png
 
-## ملاحظات
-1. لازم الاستضافة تدعم HTTPS.
-2. زر «تثبيت التطبيق» يظهر أعلى الصفحة ويختفي تلقائياً بعد التثبيت.
-3. على iPhone: المشاركة → إضافة إلى الشاشة الرئيسية.
-4. اسم التطبيق على الموبايل: Union Consult
+اسم التطبيق: Union Consult
+زر التثبيت يختفي بعد تثبيت التطبيق على الموبايل.

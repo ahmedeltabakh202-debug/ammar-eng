@@ -606,6 +606,7 @@ function openAdmin(){
 function logoutAdmin(){
   if(!isAdmin){toast("لست مسجلاً كإدارة");return}
   isAdmin=false;
+  _syncSettingsUnlocked=false;
   toast("تم الخروج من وضع الإدارة");
   // refresh current view
   const h=location.hash.slice(1);
@@ -1863,7 +1864,9 @@ function upd(id,i,k,f,v){
  else if(f==="reqImg"){if(!v)delete b.it[k].reqImg;else b.it[k].reqImg=v}
  else b.it[k][f]=v;
  if(f==="r"){delete b.it[k].refKey;delete b.it[k].refH;relCascade(b,k,0)}
- touch(id,i);save();battalion(ALL.find(x=>x.id===id));
+ touch(id,i);save();
+ if(V.b===null||V.b===undefined)V.b=i;
+ battalion(ALL.find(x=>x.id===id));
 }
 async function addImg(id,i,input){
  const file=input.files[0];if(!file)return;
@@ -2123,7 +2126,7 @@ function testStat(grade,age,res){grade=+grade;res=+res;if(!grade||!res)return{c:
   const pct=Math.round(res/grade*100);
   if(+age===28)return res>=grade?{c:"okb",t:"✅ مطابق ("+pct+"%)"}:{c:"nob",t:"❌ أقل من المطلوب ("+pct+"%)"};
   return{c:"inf",t:pct+"% من الإجهاد المطلوب"}}
-function rerender(id){battalion(ALL.find(x=>x.id===id))}
+function rerender(id){const b=ALL.find(x=>x.id===id);if(!b)return;battalion(b)}
 const thumbImg=(r,cls)=>{const s=imgSrc(r);return s?`<img class="${cls||"thumb-s"}" src="${s}" onclick="openLB(this.src)" alt="">`:`<span class="pc">(لا تتوفر الصورة على هذا الجهاز)</span>`};
 
 // ========== الحصر (BOQ / quantity take-off) ==========
@@ -3263,11 +3266,27 @@ async function syncConnect(){
     syncSetStatus("off","🔴 "+(e.message||"فشل الاتصال"));
   }
 }
+
+function softRefresh(){
+  try{
+    const h=location.hash.slice(1);
+    const keepB=V.b, keepPt=V.pt, keepFQ=filterQ, keepFP=filterP;
+    if(!h){home();return}
+    if(h==="admin"){if(isAdmin)admin();return}
+    if(h==="log"||h.startsWith("log-")){try{logPage()}catch(e){}return}
+    const b=ALL.find(x=>x.id===h);
+    if(!b){home();return}
+    V.b=keepB;V.pt=keepPt;filterQ=keepFQ;filterP=keepFP;
+    if(b.sub)companies(b);
+    else battalion(b);
+  }catch(e){console.error("softRefresh",e);try{route()}catch(_e){}}
+}
+
 function syncOnRemote(val){
   if(!val||typeof val!=="object")return;
   const remoteTs=+val.ts||0;
   const localTs=+localStorage.getItem("kataeb_ts")||0;
-  if(_syncPushing&&remoteTs&&remoteTs<=_syncLastRemoteTs+50)return;
+  if(_syncPushing)return;
   if(remoteTs&&remoteTs<=_syncLastRemoteTs)return;
   if(remoteTs&&remoteTs===localTs)return;
   if(remoteTs&&remoteTs<localTs){syncSchedulePush(true);return}
@@ -3287,7 +3306,7 @@ function syncOnRemote(val){
     if(val.team&&typeof teamApplyRemote==="function"){try{teamApplyRemote(val.team)}catch(e){}}
     saveLocal();
     if(remoteTs)localStorage.setItem("kataeb_ts",String(remoteTs));
-    try{if(typeof route==="function")route()}catch(e){}
+    try{if(typeof softRefresh==="function")softRefresh();else if(typeof route==="function")route()}catch(e){}
     syncSetStatus("on","🟢 محدّث");
   }catch(e){console.error(e)}
   _syncApplying=false;
@@ -3306,18 +3325,19 @@ async function syncPush(){
   const payload={S:S,ts:ts};
   try{if(typeof teamSnapshot==="function")payload.team=teamSnapshot()}catch(e){}
   _syncPushing=true;
+  _syncLastRemoteTs=ts;
+  try{localStorage.setItem("kataeb_ts",String(ts))}catch(e){}
   try{
     await _fbRef.set(payload);
-    _syncLastRemoteTs=ts;
-    localStorage.setItem("kataeb_ts",String(ts));
     syncSetStatus("on","🟢 تمت المزامنة");
   }catch(e){
     console.error("syncPush",e);
     syncSetStatus("off","🔴 فشل الرفع");
   }
-  setTimeout(()=>{_syncPushing=false},800);
+  setTimeout(()=>{_syncPushing=false},1500);
 }
 function syncAdminSave(){
+  if(!_syncSettingsUnlocked){toast("افتح إعدادات المزامنة بكلمة المرور أولاً");return}
   const url=(document.getElementById("fbUrl")||{}).value;
   const room=(document.getElementById("fbRoom")||{}).value;
   const enabled=((document.getElementById("fbEn")||{}).value)!=="0";
@@ -3326,20 +3346,51 @@ function syncAdminSave(){
   syncDisconnect();
   syncConnect().then(()=>syncSchedulePush(true));
 }
+const SYNC_SETTINGS_PASS="tabakh95";
+let _syncSettingsUnlocked=false;
+function unlockSyncSettings(){
+  const inp=document.getElementById("syncLockPass");
+  const v=(inp&&inp.value)||"";
+  if(v===SYNC_SETTINGS_PASS){
+    _syncSettingsUnlocked=true;
+    toast("تم فتح إعدادات المزامنة");
+    try{admin()}catch(e){}
+  }else{
+    toast("كلمة مرور إعدادات المزامنة غير صحيحة");
+    if(inp){inp.value="";inp.focus()}
+  }
+}
+function lockSyncSettings(){
+  _syncSettingsUnlocked=false;
+  toast("تم إغلاق إعدادات المزامنة");
+  try{admin()}catch(e){}
+}
 function syncAdminUI(){
   const cfg=syncGetCfg();
+  const st=_syncStatus==="on"?"متصل":_syncStatus==="wait"?"جاري الاتصال":"غير متصل";
+  if(!_syncSettingsUnlocked){
+    return `<div class="st">مزامنة Firebase (Realtime)</div>
+  <div class="ls" style="border-right-color:var(--wr)">
+   <div class="pc" style="margin-bottom:8px">🔒 رابط المزامنة وكود الغرفة <b>مغلقان</b> بكلمة مرور خاصة — حتى لو تم الدخول للإدارة.</div>
+   <div class="pc">الحالة: <b id="fbStat">${st}</b> · المزامنة تعمل في الخلفية بدون عرض الرابط.</div>
+   <div class="row" style="margin-top:8px"><label>كلمة مرور إعدادات المزامنة</label><input type="password" id="syncLockPass" placeholder="••••••••" autocomplete="off" onkeydown="if(event.key==='Enter')unlockSyncSettings()"></div>
+   <div class="exb"><button class="s" onclick="unlockSyncSettings()">🔓 فتح إعدادات المزامنة</button>
+   <button class="g" onclick="syncSchedulePush(true);toast('جاري رفع البيانات...')">☁️ رفع البيانات الآن</button></div>
+  </div>`;
+  }
   return `<div class="st">مزامنة Firebase (Realtime)</div>
   <div class="ls" style="border-right-color:var(--ac)">
-   <div class="pc" style="margin-bottom:8px">بعد ضبط الرابط وكود الغرفة مرة واحدة، كل الأجهزة المتصلة بنفس الغرفة تستقبل التعديلات تلقائيًا بدون أي تدخل من المستخدم.</div>
+   <div class="pc" style="margin-bottom:8px">إعدادات المزامنة مفتوحة مؤقتًا في هذه الجلسة فقط. اضغط «إغلاق» بعد الانتهاء.</div>
    <div class="row"><label>رابط قاعدة البيانات</label><input id="fbUrl" value="${esc(cfg.url)}" placeholder="https://....firebasedatabase.app" dir="ltr" style="direction:ltr;text-align:left"></div>
    <div class="row"><label>كود الغرفة</label><input id="fbRoom" value="${esc(cfg.room)}" placeholder="Workshop-ahmed-9595" dir="ltr" style="direction:ltr;text-align:left"></div>
    <div class="row"><label>تشغيل المزامنة</label><select id="fbEn"><option value="1"${cfg.enabled?" selected":""}>مفعّلة (تلقائي)</option><option value="0"${!cfg.enabled?" selected":""}>متوقفة</option></select></div>
    <div class="exb" style="margin-top:8px">
     <button class="s" onclick="syncAdminSave()">💾 حفظ إعدادات المزامنة وإعادة الاتصال</button>
     <button class="g" onclick="syncSchedulePush(true);toast('جاري رفع البيانات...')">☁️ رفع البيانات الآن</button>
+    <button class="x" onclick="lockSyncSettings()">🔒 إغلاق الإعدادات</button>
    </div>
-   <div class="pc" style="margin-top:8px">الحالة الحالية: <b id="fbStat">${_syncStatus==="on"?"متصل":_syncStatus==="wait"?"جاري الاتصال":"غير متصل"}</b> · المسار: <span dir="ltr">rooms/${esc(cfg.room)}/state</span></div>
-   <div class="pc" style="margin-top:6px;line-height:1.6">ملاحظة أمان: اضبط قواعد Firebase Security Rules لتقييد القراءة/الكتابة. لا تُرسل كلمة مرور الإدارة إلى السحابة. الصور الكبيرة تبقى على الجهاز (IndexedDB) والمزامنة تشمل بيانات المتابعة والنسب والمواد.</div>
+   <div class="pc" style="margin-top:8px">الحالة الحالية: <b id="fbStat">${st}</b> · المسار: <span dir="ltr">rooms/${esc(cfg.room)}/state</span></div>
+   <div class="pc" style="margin-top:6px;line-height:1.6">ملاحظة: كلمة مرور إعدادات المزامنة منفصلة عن كلمة مرور الإدارة، ولا تُرسل إلى Firebase.</div>
   </div>`;
 }
 
