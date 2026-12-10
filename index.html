@@ -824,7 +824,7 @@ function analysisBox(id){
     <div style="display:flex;align-items:center;gap:6px">
     ${a?`<span class="tag" style="background:${statusColor(a.status)}">${statusLabel(a.status)}</span>`:""}
     ${!isAdmin?`<button class="g" style="padding:4px 12px;font-size:12px" onclick="event.stopPropagation();requireAdmin(()=>battalion(ALL.find(x=>x.id==='${id}')))">تعديل</button>`
-      :`<span class="tag" style="background:#8b5cf6">إدارة</span>`}
+      :`<span class="tag" style="background:#0d9488">متاح للجميع</span>`}
     <span class="chev">▼</span>
     </div>
    </div>
@@ -947,16 +947,6 @@ function reportBox(id){
   }).join('');
 
   const sumRpt = `<span class="sum">· إنجاز <b style="color:${col(overall)}">${overall}%</b> · مكتمل ${done} · جاري ${prog} · متأخر ${late}</span>`;
-  if(!isAdmin){
-    return `<div class="colp rptc" id="col-rpt-${id}">
-   <div class="colh" onclick="requireAdmin(()=>battalion(ALL.find(x=>x.id==='${id}')))">
-    <div class="ct">📊 التقرير ${periodLabel} <span class="sum">· محمي بكلمة مرور الإدارة</span></div>
-    <div style="display:flex;align-items:center;gap:6px">
-    <button class="g" style="padding:4px 12px;font-size:12px" onclick="event.stopPropagation();requireAdmin(()=>battalion(ALL.find(x=>x.id==='${id}')))">فتح التقرير</button>
-    </div>
-   </div>
-  </div>`;
-  }
   return `<div class="colp rptc open" id="col-rpt-${id}">
    <div class="colh" onclick="toggleCol(this)">
     <div class="ct">📊 التقرير ${periodLabel} ${sumRpt}</div>
@@ -1004,7 +994,7 @@ function reportBox(id){
 }
 
 function exportCompanyCSV(id){
-  if(!isAdmin){requireAdmin(()=>exportCompanyCSV(id));return}
+  // متاح للكل
   const b = ALL.find(x=>x.id===id);
   if(!b) return;
   const s = S[id];
@@ -1084,8 +1074,7 @@ function exportCompanyCSV(id){
 }
 
 function printCompanyReport(id){
-  if(!isAdmin){requireAdmin(()=>printCompanyReport(id));return}
-  // Ensure we're on the company list view with report visible
+  // متاح للكل — طباعة التقرير الأسبوعي/الشهري
   V.b = null; V.pt = null;
   const b = ALL.find(x=>x.id===id);
   if(b) battalion(b);
