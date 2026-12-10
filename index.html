@@ -2258,7 +2258,7 @@ async function hsAddImg(x,input){
   hsRender();
 }
 function hsDelImg(x,n){
-  if(!isAdmin){requireAdmin(()=>hsRender());return}
+  if(hsIsLocked()){lockToast();return}
   confirmModal("حذف الصورة","هل تريد حذف صورة الحصر؟",()=>{
     const r=HS.h.rows[x];const a=hsRowImgs(r).slice();a.splice(n,1);r.imgs=a;delete r.img;hsRender()})}
 let _tessReady=null;
@@ -2635,10 +2635,13 @@ function hsClose(){
 function hsRender(){
  try{
   if(!HS)return;
-  const {id,i,pt,code,h,inline}=HS,c=HSC[code],b=S[id].bs[i],ro=!isAdmin;
+  const {id,i,pt,code,h,inline}=HS,c=HSC[code],b=S[id].bs[i],_hasHs=!!(b.it&&b.it[HS.key]&&b.it[HS.key].hs),ro=!isAdmin&&_hasHs;
   if(!c)return;
   const itn=(IT.find(x=>x[0]===code)||[])[1]||"";
   const dis=ro?" disabled":"";
+  const lockBanner=ro
+    ?'<div class="pc" style="margin:6px 0;padding:8px;border-radius:8px;background:var(--hd)">🔒 الحصر مسجّل من المقاول — العرض فقط. التعديل للاستشاري (الإدارة).</div>'
+    :(!isAdmin?'<div class="pc" style="margin:6px 0;padding:8px;border-radius:8px;background:var(--hd)">يمكنك تسجيل الحصر <b>مرة واحدة</b>، بعدها التعديل للاستشاري فقط.</div>':'');
   const rows=(h.rows||[]).map((r,x)=>{
    const imgs=(typeof hsRowImgs==="function"?hsRowImgs(r):[]);
    const thumbs=imgs.length?('<div class="hs-th">'+imgs.map((im,n)=>'<div class="tw"><img class="thumb-s" src="'+imgSrc(im)+'" onclick="openLB(this.src)" alt=""><button class="x rm-sm" onclick="hsDelImg('+x+','+n+')">✕</button></div>').join("")+'</div>'):"";
@@ -2722,8 +2725,17 @@ function hsCk(val){
   hsRender();
 }
 function hsN(n){n=Math.max(1,Math.min(30,parseInt(n,10)||1));const a=HS.h.rows;while(a.length<n)a.push({n:"",v:{}});a.length=n;hsRender()}
-function hsAddRow(){HS.h.rows.push({n:"",v:{}});hsRender()}
-function hsDel(x){HS.h.rows.splice(x,1);if(!HS.h.rows.length)HS.h.rows.push({n:"",v:{}});hsRender()}
+
+
+
+function hsIsLocked(){
+  if(isAdmin||!HS)return false;
+  try{const b=S[HS.id].bs[HS.i];return !!(b&&b.it&&b.it[HS.key]&&b.it[HS.key].hs)}catch(e){return true}
+}
+
+function hsAddRow(){if(hsIsLocked()){lockToast();return}HS.h.rows.push({n:"",v:{}});hsRender()}
+function hsDel(x){if(hsIsLocked()){lockToast();return}HS.h.rows.splice(x,1);if(!HS.h.rows.length)HS.h.rows.push({n:"",v:{}});hsRender()}
+
 function hsSave(){
  const {id,i,key,code,h}=HS,b=S[id].bs[i];b.it[key]=b.it[key]||{};
  // المقاول: يحفظ الحصر مرة واحدة فقط؛ بعده عرض فقط
