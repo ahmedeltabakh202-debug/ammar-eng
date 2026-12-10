@@ -409,7 +409,7 @@ details.dt>summary{cursor:pointer;font-weight:bold;color:var(--ac);font-size:13p
 .install-app-btn:active{transform:scale(.97)}
 .install-app-btn img{width:18px;height:18px;border-radius:4px}
 @media(display-mode:standalone),(display-mode:fullscreen){.install-app-btn{display:none!important}}
-</style></head>
+</style><style id="lock-css">.locked-field{opacity:.75;background:var(--hd)!important;cursor:not-allowed;border-style:dashed!important}.locked-field:focus{outline:none}</style></head>
 <body>
 <button type="button" id="btnInstallApp" class="install-app-btn" onclick="promptInstallApp()" aria-label="تثبيت التطبيق">
   <img src="icon-192.png" alt=""> تثبيت التطبيق
@@ -1629,7 +1629,8 @@ function battalion(b){
    const lvUI=MULTI_LV.includes(k[0])?`<div class="relb lvb"><div class="rel-t">📏 مناسيب إضافية <small>(بالإضافة للمنسوب الأساسي أعلاه)</small></div>
      ${lvls.length?`<div class="lv-r lv-hd"><span>الوصف</span><span>المنسوب</span><span>الفرق</span><span></span></div>`:""}
      ${lvls.map(l=>{const df=(l.r===""||l.r==null||isNaN(+l.r))?"":(+l.r-z).toFixed(2);
-       return `<div class="lv-r"><input value="${esc(l.n||"")}" placeholder="مثال: الدور الأول" onchange="setLvl('${id}',${i},'${key}','${l.id}','n',${z},this.value)"><input type="number" step="0.01" value="${esc(String(l.r??""))}" placeholder="0.00" onchange="setLvl('${id}',${i},'${key}','${l.id}','r',${z},this.value)"><input type="number" step="0.01" value="${df}" placeholder="0.00" onchange="setLvl('${id}',${i},'${key}','${l.id}','d',${z},this.value)"><button class="x" onclick="delLvl('${id}',${i},'${key}','${l.id}')">✕</button></div>`}).join("")}
+       const ln=isFieldLocked(l.n),lr=isFieldLocked(l.r);
+       return `<div class="lv-r"><input value="${esc(l.n||"")}" placeholder="مثال: الدور الأول"${lockAttr(l.n)} onchange="setLvl('${id}',${i},'${key}','${l.id}','n',${z},this.value)"><input type="number" step="0.01" value="${esc(String(l.r??""))}" placeholder="0.00"${lockAttr(l.r)} onchange="setLvl('${id}',${i},'${key}','${l.id}','r',${z},this.value)"><input type="number" step="0.01" value="${df}" placeholder="0.00"${lockAttr(l.r)} onchange="setLvl('${id}',${i},'${key}','${l.id}','d',${z},this.value)">${isAdmin?`<button class="x" onclick="delLvl('${id}',${i},'${key}','${l.id}')">✕</button>`:`<span class="pc">${ln||lr?"🔒":""}</span>`}</div>`}).join("")}
      <button class="g" onclick="addLvl('${id}',${i},'${key}')">➕ إضافة منسوب</button></div>`:"";
    const sameT=IT.filter(x=>x[2]==t);const myIx=sameT.findIndex(x=>x[0]===k[0]);
    const prevK=myIx>0?kk(pt,sameT[myIx-1][0]):"";
@@ -1644,26 +1645,25 @@ function battalion(b){
     ?`<input type="number" min="0" max="100" value="${p}" onchange="upd('${id}',${i},'${key}','p',this.value)">`
     :`<div class="ro" style="color:${col(p)}">${p}%</div>`;
   const quick=isAdmin?`<div class="qp">${[0,25,50,75,100].map(v=>`<button class="g${p===v?" on":""}" onclick="upd('${id}',${i},'${key}','p',${v})">${v}%</button>`).join("")}</div>`:"";
-  const noteF=`<div class="f w2"><label>ملاحظة</label><input value="${esc(d.note||"")}" placeholder="اكتب ملاحظة..." onchange="upd('${id}',${i},'${key}','note',this.value)"></div>`;
-  const recvBlock=isAdmin
-    ? `${noteF}
-     <div class="f"><label>رقم الريكوست</label><input value="${esc(d.reqNo||"")}" placeholder="رقم الريكوست" onchange="upd('${id}',${i},'${key}','reqNo',this.value)"></div>
-     <div class="f"><label>تاريخ الريكوست</label><input type="date" value="${esc(d.reqDate||"")}" onchange="upd('${id}',${i},'${key}','reqDate',this.value)"></div>
-     <div class="f w2"><label>اسم صاحب الاستلام</label><input value="${esc(d.recv||"")}" placeholder="اسم المستلم" onchange="upd('${id}',${i},'${key}','recv',this.value)"></div>
-     <div class="f w2"><label>صور الريكوست (يمكن اختيار أكثر من صورة)</label><input type="file" accept="image/*" multiple onchange="addReqImgs('${id}',${i},'${key}',this)">${thumbs}</div>`
-    : `${noteF}
-     <div class="f"><label>رقم الريكوست</label><div class="ro2">${d.reqNo?esc(d.reqNo):"—"}</div></div>
-     <div class="f"><label>تاريخ الريكوست</label><div class="ro2">${d.reqDate?fmtD(d.reqDate):"—"}</div></div>
-     <div class="f w2"><label>اسم صاحب الاستلام</label><div class="ro2">${d.recv?esc(d.recv):"—"}</div></div>
-     <div class="f w2"><label>صور الريكوست</label>${thumbs||`<div class="ro2">لا توجد صور</div>`}</div>`;
+  const noteF=`<div class="f w2"><label>ملاحظة</label><input value="${esc(d.note||"")}" placeholder="اكتب ملاحظة..."${lockAttr(d.note)} onchange="upd('${id}',${i},'${key}','note',this.value)"></div>`;
+  const reqImgsLocked=!isAdmin&&imgs.length>0;
+  const recvBlock=`${noteF}
+     <div class="f"><label>رقم الريكوست ${isFieldLocked(d.reqNo)?"🔒":""}</label><input value="${esc(d.reqNo||"")}" placeholder="رقم الريكوست"${lockAttr(d.reqNo)} onchange="upd('${id}',${i},'${key}','reqNo',this.value)"></div>
+     <div class="f"><label>تاريخ الريكوست ${isFieldLocked(d.reqDate)?"🔒":""}</label><input type="date" value="${esc(d.reqDate||"")}"${lockAttr(d.reqDate)} onchange="upd('${id}',${i},'${key}','reqDate',this.value)"></div>
+     <div class="f w2"><label>اسم صاحب الاستلام ${isFieldLocked(d.recv)?"🔒":""}</label><input value="${esc(d.recv||"")}" placeholder="اسم المستلم"${lockAttr(d.recv)} onchange="upd('${id}',${i},'${key}','recv',this.value)"></div>
+     <div class="f w2"><label>صور الريكوست ${reqImgsLocked?"🔒":"(يمكن اختيار أكثر من صورة مرة واحدة)"}</label>
+      ${reqImgsLocked?"":`<input type="file" accept="image/*" multiple onchange="addReqImgs('${id}',${i},'${key}',this)">`}
+      ${thumbs||(reqImgsLocked?`<div class="ro2">لا توجد صور</div>`:`<div class="pc">لم تُرفع صور بعد</div>`)}
+      ${isAdmin&&imgs.length?`<div class="pc">الإدارة يمكنها حذف صورة من زر ✕</div>`:""}
+     </div>`;
   return`<details class="it" style="border-right-color:${col(p)}"${OPENP.has(dk)?" open":""} ontoggle="togD('${dk}',this.open)">
    <summary class="it-s"><div class="it-h"><b>${k[1]}</b><span class="pill" style="background:${col(p)}">${pL(p)} · ${p}%</span></div>
     <div class="bar"><i style="width:${p}%;background:${col(p)}"></i></div>
     ${chips?`<div class="chs">${chips}</div>`:""}</summary>
    <div class="it-b">
     <div class="it-g">
-     <div><label>المنسوب</label><input type="number" step="0.01" value="${d.r??""}" placeholder="0.00" onchange="upd('${id}',${i},'${key}','r',this.value)"></div>
-     <div><label>فرق الارتفاع</label><input type="number" step="0.01" value="${diff==null?"":diff.toFixed(2)}" placeholder="0.00" onchange="setDiff('${id}',${i},'${key}',${z},this.value)"></div>
+     <div><label>المنسوب ${isFieldLocked(d.r)?"🔒":""}</label><input type="number" step="0.01" value="${d.r??""}" placeholder="0.00"${lockAttr(d.r)} onchange="upd('${id}',${i},'${key}','r',this.value)"></div>
+     <div><label>فرق الارتفاع ${isFieldLocked(d.r)?"🔒":""}</label><input type="number" step="0.01" value="${diff==null?"":diff.toFixed(2)}" placeholder="0.00"${lockAttr(d.r)} onchange="setDiff('${id}',${i},'${key}',${z},this.value)"></div>
      <div><label>نسبة الإنجاز</label>${pCell}</div>
     </div>
     ${lvUI}
@@ -1732,6 +1732,13 @@ ${plansBox(id,i,bd)}
 
 
 function touch(id,i){S[id].bs[i].updated=Date.now()}
+/** قيمة ممتلئة؟ */
+const valFilled=v=>!(v===""||v==null||(typeof v==="number"&&isNaN(v)));
+/** خانة مقفولة على المقاول بعد أول تعبئة */
+function isFieldLocked(cur){return !isAdmin&&valFilled(cur)}
+function lockToast(){toast("🔒 الخانة مقفولة — تم تسجيلها من قبل. التعديل للإدارة فقط")}
+function lockAttr(cur){return isFieldLocked(cur)?' readonly class="locked-field" onclick="lockToast()" onfocus="this.blur();lockToast()"':' '}
+
 function addB(id){
  if(!isAdmin){requireAdmin(()=>addB(id));return}
  const n=S[id].bs.length+1;
@@ -1853,12 +1860,18 @@ function onBldTypeChange(id,i,val){
   touch(id,i);save();battalion(ALL.find(x=>x.id===id));
 }
 function upd(id,i,k,f,v){
- if((f==="p"||f==="recv"||f==="reqImg"||f==="reqNo"||f==="reqDate")&&!isAdmin){
-  toast("هذا الحقل للإدارة فقط");
+ // حقول للإدارة فقط دائمًا
+ if((f==="p"||f==="reqImg"||f==="reqNo"||f==="reqDate")&&!isAdmin){
+  toast("🔒 هذا الحقل للإدارة فقط");
   requireAdmin(()=>battalion(ALL.find(x=>x.id===id)));
   return;
  }
  const b=S[id].bs[i];b.it[k]=b.it[k]||{};
+ const cur=b.it[k][f];
+ // المقاول: لا تعديل بعد أول تعبئة (منسوب / ملاحظة / استلام)
+ if(!isAdmin && (f==="r"||f==="note"||f==="recv")){
+  if(isFieldLocked(cur)){lockToast();if(V.b==null)V.b=i;battalion(ALL.find(x=>x.id===id));return}
+ }
  if(f==="p")b.it[k][f]=Math.min(100,Math.max(0,+v||0));
  else if(f==="note"||f==="recv")b.it[k][f]=v;
  else if(f==="reqImg"){if(!v)delete b.it[k].reqImg;else b.it[k].reqImg=v}
@@ -1972,17 +1985,24 @@ const MULTI_LV=["col"];
 function setLvl(id,i,key,lid,f,z,v){
   const b=S[id].bs[i];const d=b.it[key]=b.it[key]||{};
   const l=(d.lvls||[]).find(x=>x.id===lid);if(!l)return;
+  if(!isAdmin){
+    if(f==="n"&&isFieldLocked(l.n)){lockToast();rerender(id);return}
+    if(f==="r"&&isFieldLocked(l.r)){lockToast();rerender(id);return}
+    if(f==="d"&&isFieldLocked(l.r)){lockToast();rerender(id);return}
+  }
   if(f==="n")l.n=v;
   else if(f==="r")l.r=v;
   else if(f==="d"){l.r=(v===""||isNaN(parseFloat(v)))?"":(Number(z)+parseFloat(v)).toFixed(2)}
   touch(id,i);save();rerender(id);
 }
 function addLvl(id,i,key){
+  // المقاول يقدر يضيف مناسيب جديدة؛ الخانات تتقفل بعد التعبئة
   const b=S[id].bs[i];const d=b.it[key]=b.it[key]||{};
   d.lvls=(Array.isArray(d.lvls)?d.lvls:[]).concat([{id:uid(),n:"",r:""}]);
   touch(id,i);save();rerender(id);
 }
 function delLvl(id,i,key,lid){
+  if(!isAdmin){lockToast();requireAdmin(()=>delLvl(id,i,key,lid));return}
   confirmModal("حذف المنسوب","هل تريد حذف هذا المنسوب؟",()=>{
     const b=S[id].bs[i];const d=b.it[key]||{};d.lvls=(d.lvls||[]).filter(x=>x.id!==lid);
     touch(id,i);save();rerender(id)})
@@ -2007,6 +2027,8 @@ function setRel(id,i,key,el){
 }
 const gv=v=>(v!=null&&v!=="")?esc(String(v)):"—";
 function setDiff(id,i,key,z,v){
+  const cur=((S[id].bs[i].it||{})[key]||{}).r;
+  if(isFieldLocked(cur)){lockToast();if(V.b==null)V.b=i;battalion(ALL.find(x=>x.id===id));return}
   if(v===""||v==null){upd(id,i,key,"r","");return}
   const d=parseFloat(v);if(isNaN(d))return;
   upd(id,i,key,"r",(Number(z)+d).toFixed(2));
@@ -2656,7 +2678,7 @@ function hsRender(){
     '</div><div class="pc" style="margin-top:4px">النظافة والعادية بدون حديد · المسلحة وعالية الإجهاد بالحديد — التفصيل يظهر في كميات المواد</div></div>'):"";
   const hint=(typeof hsHint!=="undefined"&&hsHint[code])?('<div class="pc" style="margin-bottom:6px">'+hsHint[code]+'</div>'):"";
   const head=inline?"":('<h3>📐 حصر: '+esc(itn)+'</h3><div class="pc" style="margin-bottom:8px">'+esc(b.name)+(pt?" / "+esc(pt):"")+'</div>');
-  const html=head+hint+top+rows+cem+
+  const html=head+(typeof lockBanner!=='undefined'?lockBanner:'')+hint+top+rows+cem+
     '<div class="hst" id="hsT"></div>'+
     '<div class="acts" style="display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap;margin-top:8px">'+
     '<button type="button" class="g" onclick="hsClose()">'+(ro?"إغلاق":(inline?"طيّ الحصر":"إلغاء"))+'</button>'+
@@ -2703,11 +2725,12 @@ function hsN(n){n=Math.max(1,Math.min(30,parseInt(n,10)||1));const a=HS.h.rows;w
 function hsAddRow(){HS.h.rows.push({n:"",v:{}});hsRender()}
 function hsDel(x){HS.h.rows.splice(x,1);if(!HS.h.rows.length)HS.h.rows.push({n:"",v:{}});hsRender()}
 function hsSave(){
- if(!isAdmin){requireAdmin(()=>hsSave());return}
  const {id,i,key,code,h}=HS,b=S[id].bs[i];b.it[key]=b.it[key]||{};
+ // المقاول: يحفظ الحصر مرة واحدة فقط؛ بعده عرض فقط
+ if(!isAdmin && b.it[key].hs){toast("🔒 الحصر مسجّل من قبل — العرض فقط. التعديل للإدارة");return}
  const has=h.rows.some(r=>Object.values(r.v||{}).some(v=>v!==""&&v!=null&&HN(v)!==0));
  if(has&&HSC[code].conc&&!h.ct){toast("اختر نوع الأسمنت: سائب أم معبأ");return}
- if(has)b.it[key].hs=h;else delete b.it[key].hs;
+ if(has)b.it[key].hs=h;else{if(!isAdmin){toast("أدخل بيانات الحصر أولاً");return}delete b.it[key].hs}
  touch(id,i);save();toast("تم حفظ الحصر");hsClose();rerender(id)}
 // المحصور في كميات المواد (إسمنت سائب بالطن)
 function hsMatBlock(id,T){
@@ -2743,7 +2766,7 @@ function hsMatBlock(id,T){
 // ========== MATERIALS ==========
 function setMat(id,f,v){if(!isAdmin){requireAdmin(()=>rerender(id));return}mat(id)[f]=Math.max(0,+v||0);save();toast("تم الحفظ");rerender(id)}
 async function addCem(id){
-  if(!isAdmin){requireAdmin(()=>addCem(id));return}
+  // المقاول والإدارة يمكنهما الإضافة
   const g=k=>document.getElementById(k+"-"+id);
   const q=+g("ce-q").value;if(!(q>0)){toast("اكتب الكمية (طن)");return}
   const e={id:uid(),t:g("ce-t").value,d:g("ce-d").value||todayISO(),q,slip:g("ce-s").value.trim(),sup:g("ce-p").value.trim(),note:g("ce-n").value.trim()};
@@ -2753,7 +2776,7 @@ async function addCem(id){
 function delCem(id,eid){if(!isAdmin){requireAdmin(()=>rerender(id));return}
   confirmModal("حذف البوليصة","هل تريد حذف بوليصة الاستلام هذه؟",()=>{const m=mat(id);m.cem=m.cem.filter(e=>e.id!==eid);save();toast("تم الحذف");rerender(id)})}
 function addCon(id){
-  if(!isAdmin){requireAdmin(()=>addCon(id));return}
+  // المقاول والإدارة يمكنهما الإضافة
   const g=k=>document.getElementById(k+"-"+id);
   const q=+g("co-q").value;if(!(q>0)){toast("اكتب كمية الخرسانة (م³)");return}
   const e={id:uid(),d:g("co-d").value||todayISO(),desc:g("co-s").value.trim(),grade:+g("co-g").value||0,q,plant:g("co-p").value.trim(),loc:g("co-l").value.trim(),note:g("co-n").value.trim(),tests:[]};
@@ -2762,7 +2785,7 @@ function addCon(id){
 function delCon(id,cid){if(!isAdmin){requireAdmin(()=>rerender(id));return}
   confirmModal("حذف الصبّة","سيتم حذف الصبّة وكل تقارير اختباراتها.",()=>{const m=mat(id);m.con=m.con.filter(e=>e.id!==cid);save();toast("تم الحذف");rerender(id)})}
 async function addTest(id,cid){
-  if(!isAdmin){requireAdmin(()=>addTest(id,cid));return}
+  // المقاول والإدارة يمكنهما الإضافة
   const g=k=>document.getElementById(k+"-"+cid);
   const c=mat(id).con.find(x=>x.id===cid);if(!c)return;
   const res=+g("ct-r").value;
@@ -2787,7 +2810,7 @@ function materialsBox(id){
     ${e.img?`<div class="thumbs"><div class="tw">${thumbImg(e.img)}</div></div>`:""}
     ${ro?"":`<div style="margin-top:6px"><button class="x rm-sm2" onclick="delCem('${id}','${e.id}')">🗑️ حذف</button></div>`}
   </div>`).join(""):`<div class="pc">لا توجد بوالص مسجّلة بعد.</div>`;
-  const cemForm=ro?"":`<div class="st" style="margin-top:10px">➕ إضافة بوليصة استلام</div>
+  const cemForm=`<div class="st" style="margin-top:10px">➕ إضافة بوليصة استلام</div>
    <div class="fg">
     <div><label>النوع</label><select id="ce-t-${id}"><option value="packed">معبأ (لخدمة الموقع)</option><option value="bulk">سائب (توريد مباشر لمحطات الخرسانة)</option></select></div>
     <div><label>التاريخ (اليوم يظهر تلقائيًا)</label><input type="date" id="ce-d-${id}" value="${todayISO()}"></div>
@@ -2802,7 +2825,7 @@ function materialsBox(id){
       <b>عمر ${t.age} يوم</b><span>${fmtD(t.d)}</span><span>النتيجة: <b>${t.res||"—"}</b> كجم/سم²</span>${st.t?`<span class="${st.c}">${st.t}</span>`:""}${t.note?`<span class="inf">${esc(t.note)}</span>`:""}
       ${t.img?`<span class="thumbs"><span class="tw">${thumbImg(t.img)}</span></span>`:""}
       ${ro?"":`<button class="x rm-sm2" onclick="delTest('${id}','${c.id}','${t.id}')">حذف</button>`}</div>`}).join("");
-    const tForm=ro?"":det("tf-"+c.id,"➕ إضافة تقرير اختبار",`<div class="fg">
+    const tForm=det("tf-"+c.id,"➕ إضافة تقرير اختبار",`<div class="fg">
       <div><label>العمر</label><select id="ct-a-${c.id}"><option value="7">7 أيام</option><option value="28" selected>28 يوم</option><option value="3">3 أيام</option><option value="14">14 يوم</option></select></div>
       <div><label>تاريخ الاختبار</label><input type="date" id="ct-d-${c.id}" value="${todayISO()}"></div>
       <div><label>النتيجة (كجم/سم²)</label><input type="number" step="0.1" min="0" id="ct-r-${c.id}"></div>
@@ -2816,7 +2839,7 @@ function materialsBox(id){
      ${tForm}
      ${ro?"":`<div style="margin-top:6px"><button class="x rm-sm2" onclick="delCon('${id}','${c.id}')">🗑️ حذف الصبّة</button></div>`}
     </div>`}).join(""):`<div class="pc">لا توجد صبّات مسجّلة بعد.</div>`;
-  const conForm=ro?"":`<div class="st" style="margin-top:10px">➕ إضافة صبّة خرسانة</div>
+  const conForm=`<div class="st" style="margin-top:10px">➕ إضافة صبّة خرسانة</div>
    <div class="fg">
     <div><label>التاريخ</label><input type="date" id="co-d-${id}" value="${todayISO()}"></div>
     <div><label>التوصيف</label><input id="co-s-${id}" placeholder="مثال: خرسانة مسلحة للأعمدة"></div>
@@ -2856,7 +2879,7 @@ function materialsBox(id){
     <div><small>عدد الصبّات</small><b>${T.pours}</b></div>
    </div>
    ${hsMatBlock(id,T)}
-   ${ro?`<div class="pc">الأرقام للعرض فقط — الإضافة والتعديل يتطلب كلمة مرور الإدارة</div>`:det("q-"+id,"⚙️ تعديل الكميات (حديد / أسمنت معبأ / رصيد سابق)",
+   ${ro?`<div class="pc">يمكنك إضافة بوالص الإسمنت والصبّات وتقارير الاختبار. حذف السجلات وتعديل الأرصدة/الكميات للإدارة فقط.</div>`:det("q-"+id,"⚙️ تعديل الكميات (حديد / أسمنت معبأ / رصيد سابق)",
      nr("حديد منصرف (طن)","ironOut","0.01")+nr("حديد مستخدم (طن)","ironUsed","0.01")+nr("أسمنت معبأ مستخدم (طن)","cementUsed","0.01")+nr("أسمنت معبأ — رصيد سابق مستلم (طن)","cementOut","0.01")+nr("خرسانة — كمية سابقة (م³)","concrete","0.1"))}
    ${det("cem-"+id,"📄 بوالص استلام الأسمنت ("+cem.length+")",`<div class="pc" style="margin-bottom:4px">السائب يُورَّد مباشرة لمحطات الخرسانة · المعبأ لخدمة الموقع. تُسجَّل البوليصة بالتاريخ والكمية عند التفريغ.</div>`+cemList+cemForm)}
    ${det("con-"+id,"🏗️ سجل الخرسانة والاختبارات ("+con.length+")",conList+conForm)}
