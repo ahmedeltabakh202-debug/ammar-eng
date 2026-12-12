@@ -1575,7 +1575,7 @@ function battalion(b){
  const wallParts=isWall?(bd.parts&&bd.parts.length?bd.parts:["سور 1"]):[];
  const wallZerosUI=isWall?`<div class="st" style="margin-top:10px">الأصفار المعمارية للأسوار <span class="tag" style="background:#0d9488">سور</span></div>
   <div class="row"><label>عدد الأسوار / الأصفار</label>
-   <input type="number" min="1" max="30" value="${wallParts.length||1}" style="max-width:100px"
+   <input type="number" min="1" max="30" value="${wallParts.length||1}" style="max-width:100px"${isAdmin?'':BD_ADMIN_ATTR}
     onchange="setWallZerosCount('${id}',${i},this.value)">
   </div>
   <div class="pc" style="margin-bottom:8px">كل صفر معماري = سور مستقل داخل البنود</div>
@@ -1583,15 +1583,15 @@ function battalion(b){
     const zv=(bd.partZeros&&bd.partZeros[pt]!=null)?bd.partZeros[pt]:(pi===0?bd.zero:"");
     return `<div class="fg" style="margin-bottom:8px;padding:10px;background:var(--hd);border-radius:8px;border:1px solid var(--ln)">
      <div><label>اسم السور ${pi+1}</label>
-      <input value="${esc(pt)}" onchange="setWallPartName('${id}',${i},${pi},this.value)"></div>
+      <input value="${esc(pt)}"${isAdmin?'':BD_ADMIN_ATTR} onchange="setWallPartName('${id}',${i},${pi},this.value)"></div>
      <div><label>الصفر المعماري</label>
-      <input type="number" step="0.01" value="${zv??""}" placeholder="0.00"
+      <input type="number" step="0.01" value="${zv??""}" placeholder="0.00"${bdAttr(bd,'pz:'+pt,zv,true)}
        onchange="setWallZeroVal('${id}',${i},'${esc(pt)}',this.value)"></div>
     </div>`;
   }).join("")}`
   :`<div class="row"><label>${hasP?"الصفر الافتراضي (للمبنى كله)":"الصفر المعماري"}</label>
-   <input type="number" step="0.01" value="${bd.zero}" style="max-width:140px"
-    onchange="S['${id}'].bs[${i}].zero=this.value;touch('${id}',${i});save();battalion(ALL.find(x=>x.id==='${id}'))">
+   <input type="number" step="0.01" value="${bd.zero}" style="max-width:140px"${bdAttr(bd,'zero',bd.zero,true)}
+    onchange="setBdF('${id}',${i},'zero',this.value)">
   </div>`;
  const zerosView=isWall
   ?`<div class="pc" style="margin:6px 0">أصفار الأسوار: ${(wallParts.map(pt=>{const zv=(bd.partZeros&&bd.partZeros[pt]!=null)?bd.partZeros[pt]:"—";return esc(pt)+": <b>"+esc(String(zv))+"</b>"}).join(" · "))||"—"}</div>`
@@ -1604,23 +1604,24 @@ function battalion(b){
      if(isRepFloor(pt)){const fv=(bd.partFinish&&bd.partFinish[pt]!=null)?bd.partFinish[pt]:"";
       return `<div class="fg" style="margin-bottom:8px;padding:10px;background:var(--hd);border-radius:8px;border:1px solid var(--ln)">
       <div><label>اسم الدور ${pi+1} <span class="tag" style="background:#e0912b">دور متكرر</span></label>
-       <input value="${esc(pt)}" onchange="setWallPartName('${id}',${i},${pi},this.value)"></div>
+       <input value="${esc(pt)}"${isAdmin?'':BD_ADMIN_ATTR} onchange="setWallPartName('${id}',${i},${pi},this.value)"></div>
       <div><label>منسوب التشطيب</label>
-       <input type="number" step="0.01" value="${esc(String(fv))}" placeholder="${esc(String(bd.zero||0))}"
+       <input type="number" step="0.01" value="${esc(String(fv))}" placeholder="${esc(String(bd.zero||0))}"${bdAttr(bd,'pf:'+pt,fv)}
         onchange="setPartFinishVal('${id}',${i},'${esc(pt)}',this.value)"></div>
      </div>`}
      return `<div class="fg" style="margin-bottom:8px;padding:10px;background:var(--hd);border-radius:8px;border:1px solid var(--ln)">
       <div><label>اسم المخزن / القسم ${pi+1}</label>
-       <input value="${esc(pt)}" onchange="setWallPartName('${id}',${i},${pi},this.value)"></div>
+       <input value="${esc(pt)}"${isAdmin?'':BD_ADMIN_ATTR} onchange="setWallPartName('${id}',${i},${pi},this.value)"></div>
       <div><label>الصفر المعماري</label>
-       <input type="number" step="0.01" value="${esc(String(zv))}" placeholder="${esc(String(bd.zero||0))}"
+       <input type="number" step="0.01" value="${esc(String(zv))}" placeholder="${esc(String(bd.zero||0))}"${bdAttr(bd,'pz:'+pt,zv,true)}
         onchange="setPartZeroVal('${id}',${i},'${esc(pt)}',this.value)"></div>
      </div>`}).join("")}`:"";
  const partZerosView=partsNonWall?`<div class="pc" style="margin:6px 0">أصفار المخازن / الأقسام: ${bd.parts.map(pt=>esc(pt)+(isRepFloor(pt)?" (منسوب التشطيب)":"")+": <b>"+getZero(bd,pt).toFixed(2)+"</b>").join(" · ")}</div>`:"";
- const sets=isAdmin?`<div class="st">بيانات المبنى <span class="tag" style="background:#8b5cf6">إدارة</span></div>
-  <div class="row"><label>الاسم</label><input value="${esc(bd.name)}" onchange="S['${id}'].bs[${i}].name=this.value;touch('${id}',${i});save();battalion(ALL.find(x=>x.id==='${id}'))"></div>
+ const sets=(isAdmin||!isViewer)?`<div class="st">بيانات المبنى ${isAdmin?'<span class="tag" style="background:#8b5cf6">إدارة</span>':'<span class="tag" style="background:#0d9488">إدخال مرة واحدة</span>'}</div>
+  ${isAdmin?'':'<div class="pc" style="margin-bottom:8px">يمكنك تسجيل كل خانة <b>مرة واحدة فقط</b>، وبعد الحفظ يكون التعديل للإدارة فقط.</div>'}
+  <div class="row"><label>الاسم</label><input value="${esc(bd.name)}"${isAdmin?'':BD_ADMIN_ATTR} onchange="S['${id}'].bs[${i}].name=this.value;touch('${id}',${i});save();battalion(ALL.find(x=>x.id==='${id}'))"></div>
   <div class="row"><label>النوع</label>
-   <select onchange="onBldTypeChange('${id}',${i},this.value)">
+   <select${isAdmin?'':' disabled'} onchange="onBldTypeChange('${id}',${i},this.value)">
     <option${bd.type=="مبنى"?" selected":""}>مبنى</option>
     <option${bd.type=="سور"?" selected":""}>سور</option>
    </select>
@@ -1628,19 +1629,19 @@ function battalion(b){
   ${wallZerosUI}
   ${partZerosUI}
   <div class="row"><label>منسوب الأرض الطبيعية</label>
-   <input type="number" step="0.01" value="${esc(String(bd.ground??""))}" placeholder="0.00" style="max-width:140px"
-    onchange="S['${id}'].bs[${i}].ground=this.value;touch('${id}',${i});save();battalion(ALL.find(x=>x.id==='${id}'))"></div>
+   <input type="number" step="0.01" value="${esc(String(bd.ground??""))}" placeholder="0.00" style="max-width:140px"${bdAttr(bd,'ground',bd.ground)}
+    onchange="setBdF('${id}',${i},'ground',this.value)"></div>
   <div class="row"><label>منسوب التشطيب</label>
-   <input type="number" step="0.01" value="${esc(String(bd.finish??""))}" placeholder="0.00" style="max-width:140px"
-    onchange="S['${id}'].bs[${i}].finish=this.value;touch('${id}',${i});save();battalion(ALL.find(x=>x.id==='${id}'))"></div>
+   <input type="number" step="0.01" value="${esc(String(bd.finish??""))}" placeholder="0.00" style="max-width:140px"${bdAttr(bd,'finish',bd.finish)}
+    onchange="setBdF('${id}',${i},'finish',this.value)"></div>
   <div class="row"><label>صورة المبنى</label>
-   <input type="file" accept="image/*" style="max-width:220px" onchange="addImg('${id}',${i},this)">
+   <input type="file" accept="image/*" style="max-width:220px"${(!isAdmin&&bd.img)?' disabled':''} onchange="addImg('${id}',${i},this)">
   </div>
   ${bd.img?`<div class="img-wrap plan-big"><div class="plan-scroll"><img src="${imgSrc(bd.img)}" alt="مخطط المبنى" onclick="openLB(this.src)" title="اضغط للتكبير"></div>${isAdmin?`<button class="x rm" onclick="S['${id}'].bs[${i}].img='';touch('${id}',${i});save();battalion(ALL.find(x=>x.id==='${id}'))">حذف الصورة</button>`:`<div class="pc">اضغط على الصورة للمعاينة الكاملة</div>`}</div>`:""}
   <div class="upd">آخر تحديث: ${fmtDate(bd.updated)||"—"}</div>
-  <div class="row" style="margin-top:12px">
+  ${isAdmin?`<div class="row" style="margin-top:12px">
    <button class="x" onclick="confirmModal('حذف المبنى','هل تريد حذف «${esc(bd.name)}» نهائيًا؟',()=>delB('${id}',${i}))">حذف المبنى</button>
-  </div>`
+  </div>`:''}`
   :`<div class="st">بيانات المبنى</div>
   <div class="kp" style="margin:8px 0">
    <div><small>الاسم</small><b>${esc(bd.name)}</b></div>
@@ -1654,7 +1655,7 @@ function battalion(b){
    <button class="g" style="padding:4px 12px;font-size:12px;margin-inline-start:8px" onclick="requireAdmin(()=>battalion(ALL.find(x=>x.id==='${id}')))">دخول الإدارة</button>
   </div>`;
 
- const setsBox=`<details class="panel"${OPENP.has("sets-"+id+"-"+i)?" open":""} ontoggle="togD('sets-${id}-${i}',this.open)"><summary>⚙️ بيانات المبنى${isAdmin?" (إدارة)":""}</summary>${sets}</details>`;
+ const setsBox=`<details class="panel"${OPENP.has("sets-"+id+"-"+i)?" open":""} ontoggle="togD('sets-${id}-${i}',this.open)"><summary>⚙️ بيانات المبنى${isAdmin?" (إدارة)":(isViewer?"":" (مرة واحدة)")}</summary>${sets}</details>`;
  const c1=`${top} / <a onclick="nav('${id}',null,null)">${b.n}</a>`;
  if(hasP&&V.pt===null){
   const pauseBtnP=`<div style="margin:0 0 12px;display:flex;gap:8px;flex-wrap:wrap;align-items:center">
@@ -1798,6 +1799,29 @@ function touch(id,i){S[id].bs[i].updated=Date.now()}
 const valFilled=v=>!(v===""||v==null||(typeof v==="number"&&isNaN(v)));
 /** خانة مقفولة على المقاول بعد أول تعبئة */
 function isFieldLocked(cur){if(isAdmin)return false;if(isViewer)return true;return valFilled(cur)}
+/** بيانات المبنى: المقاول يدخل كل خانة مرة واحدة، بعدها الإدارة فقط */
+const BD_ADMIN_ATTR=' readonly class="locked-field" onclick="toast(\'🔒 هذه الخانة للإدارة فقط\')" onfocus="this.blur()"';
+function bdLocked(b,key,cur,z){
+  if(isAdmin)return false;if(isViewer)return true;
+  if(b.lk&&b.lk[key])return true;
+  if(!valFilled(cur))return false;
+  if(z&&parseFloat(cur)===0)return false;
+  return true;
+}
+function bdAttr(b,key,cur,z){return bdLocked(b,key,cur,z)?' readonly class="locked-field" onclick="lockToast()" onfocus="this.blur();lockToast()"':' '}
+function bdAfterWrite(b,key,val){
+  if(isAdmin){if(!valFilled(val)&&b.lk)delete b.lk[key];return}
+  if(valFilled(val)){(b.lk||(b.lk={}))[key]=1}
+}
+/** كتابة خانة عامة للمبنى (zero / ground / finish) */
+function setBdF(id,i,f,val){
+  const b=S[id].bs[i];
+  if(!guardWrite()){battalion(ALL.find(x=>x.id===id));return}
+  if(bdLocked(b,f,b[f],f==='zero')){lockToast();battalion(ALL.find(x=>x.id===id));return}
+  b[f]=val;bdAfterWrite(b,f,val);touch(id,i);save();
+  if(!isAdmin)toast("✅ تم الحفظ — لا يمكن تعديلها بعد ذلك إلا من الإدارة");
+  battalion(ALL.find(x=>x.id===id));
+}
 function lockToast(){toast(isViewer?"👁️ لا يمكن التعديل أو الإضافة أو الحذف من هذا الوضع":"🔒 الخانة مقفولة — تم تسجيلها من قبل. التعديل للاستشاري فقط")}
 function guardWrite(){if(isAdmin)return true;if(isViewer){lockToast();return false}return true}
 function lockAttr(cur){return isFieldLocked(cur)?' readonly class="locked-field" onclick="lockToast()" onfocus="this.blur();lockToast()"':' '}
@@ -1879,11 +1903,14 @@ function setWallZerosCount(id,i,n){
   battalion(ALL.find(x=>x.id===id));
 }
 function setWallZeroVal(id,i,pt,val){
-  if(!isAdmin){requireAdmin(()=>battalion(ALL.find(x=>x.id===id)));return}
   const b=S[id].bs[i];
+  if(!guardWrite()){battalion(ALL.find(x=>x.id===id));return}
+  const cur=(b.partZeros&&b.partZeros[pt]!=null)?b.partZeros[pt]:((b.parts&&b.parts[0]===pt)?b.zero:"");
+  if(bdLocked(b,'pz:'+pt,cur,true)){lockToast();battalion(ALL.find(x=>x.id===id));return}
   if(!b.partZeros)b.partZeros={};
   b.partZeros[pt]=val;
   if(b.parts&&b.parts[0]===pt)b.zero=val;
+  bdAfterWrite(b,'pz:'+pt,val);
   touch(id,i);save();
   battalion(ALL.find(x=>x.id===id));
 }
@@ -1946,6 +1973,8 @@ function upd(id,i,k,f,v){
 }
 async function addImg(id,i,input){
  const file=input.files[0];if(!file)return;
+ if(!guardWrite()){input.value="";return}
+ if(!isAdmin&&S[id].bs[i].img){lockToast();input.value="";return}
  toast("جاري معالجة الصورة...");
  S[id].bs[i].img=await storeImage(file);touch(id,i);save();toast("تم رفع الصورة");battalion(ALL.find(x=>x.id===id));
 }
@@ -2098,18 +2127,22 @@ function setDiff(id,i,key,z,v){
   upd(id,i,key,"r",(Number(z)+d).toFixed(2));
 }
 function setPartZeroVal(id,i,pt,val){
-  if(!isAdmin){requireAdmin(()=>rerender(id));return}
   const b=S[id].bs[i];
+  if(!guardWrite()){rerender(id);return}
+  if(bdLocked(b,'pz:'+pt,b.partZeros&&b.partZeros[pt],true)){lockToast();rerender(id);return}
   if(!b.partZeros)b.partZeros={};
   if(val===""||val==null)delete b.partZeros[pt];else b.partZeros[pt]=val;
+  bdAfterWrite(b,'pz:'+pt,val);
   touch(id,i);save();toast("تم حفظ الصفر المعماري لـ «"+pt+"»");rerender(id);
 }
 
 function setPartFinishVal(id,i,pt,val){
-  if(!isAdmin){requireAdmin(()=>rerender(id));return}
   const b=S[id].bs[i];
+  if(!guardWrite()){rerender(id);return}
+  if(bdLocked(b,'pf:'+pt,b.partFinish&&b.partFinish[pt])){lockToast();rerender(id);return}
   if(!b.partFinish)b.partFinish={};
   if(val===""||val==null)delete b.partFinish[pt];else b.partFinish[pt]=val;
+  bdAfterWrite(b,'pf:'+pt,val);
   touch(id,i);save();toast("تم حفظ منسوب التشطيب لـ «"+pt+"»");rerender(id);
 }
 

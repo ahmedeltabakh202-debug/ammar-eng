@@ -1,5 +1,5 @@
 /* Union Consult PWA service worker */
-const CACHE='uc-v5';
+const CACHE='uc-v6';
 const ASSETS=[
   './',
   './index.html',
