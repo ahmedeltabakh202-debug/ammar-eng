@@ -834,6 +834,15 @@ function getAnalysis(id){
 }
 function statusLabel(st){return {ok:"في الموعد",behind:"متأخر عن الخطة",overdue:"تجاوز الموعد",risk:"خطر التأخير",done:"مكتمل"}[st]||""}
 function statusColor(st){return {ok:"var(--ok)",behind:"var(--wr)",overdue:"var(--bd)",risk:"var(--wr)",done:"var(--ok)"}[st]||"var(--mut)"}
+/** تواريخ المشروع: لكل شركة طابع زمني dTs، والأحدث يفوز عند المزامنة (حتى لا ترجع لتاريخ قديم) */
+function setProjDate(id,f,v){
+  if(!isAdmin){requireAdmin(()=>battalion(ALL.find(x=>x.id===id)));return}
+  const o=S[id];o[f]=v;
+  if(f==='endDate'&&!o.startDate)o.startDate=new Date().toISOString().slice(0,10);
+  o.dTs=Date.now();
+  save();toast('تم الحفظ');
+  battalion(ALL.find(x=>x.id===id));
+}
 function analysisBox(id){
   const a=getAnalysis(id);
   const sd=S[id].startDate||"";
@@ -857,8 +866,8 @@ function analysisBox(id){
    <div class="colb">`;
   if(isAdmin){
     html+=`<div class="row" style="margin-top:10px">
-     <label>البداية</label><input type="date" value="${sd}" style="max-width:150px" onchange="S['${id}'].startDate=this.value;save();toast('تم الحفظ');battalion(ALL.find(x=>x.id==='${id}'))">
-     <label>الانتهاء</label><input type="date" value="${ed}" style="max-width:150px" onchange="S['${id}'].endDate=this.value;if(!S['${id}'].startDate)S['${id}'].startDate=new Date().toISOString().slice(0,10);save();toast('تم الحفظ');battalion(ALL.find(x=>x.id==='${id}'))">
+     <label>البداية</label><input type="date" value="${sd}" style="max-width:150px" onchange="setProjDate('${id}','startDate',this.value)">
+     <label>الانتهاء</label><input type="date" value="${ed}" style="max-width:150px" onchange="setProjDate('${id}','endDate',this.value)">
     </div>`;
   } else {
     html+=`<div class="kp" style="margin:10px 0 6px">
@@ -1587,6 +1596,7 @@ function battalion(b){
      <div><label>الصفر المعماري</label>
       <input type="number" step="0.01" value="${zv??""}" placeholder="0.00"${bdAttr(bd,'pz:'+pt,zv,true)}
        onchange="setWallZeroVal('${id}',${i},'${esc(pt)}',this.value)"></div>
+     ${wallDataUI(id,i,bd,pt)}
     </div>`;
   }).join("")}`
   :`<div class="row"><label>${hasP?"الصفر الافتراضي (للمبنى كله)":"الصفر المعماري"}</label>
@@ -1594,7 +1604,7 @@ function battalion(b){
     onchange="setBdF('${id}',${i},'zero',this.value)">
   </div>`;
  const zerosView=isWall
-  ?`<div class="pc" style="margin:6px 0">أصفار الأسوار: ${(wallParts.map(pt=>{const zv=(bd.partZeros&&bd.partZeros[pt]!=null)?bd.partZeros[pt]:"—";return esc(pt)+": <b>"+esc(String(zv))+"</b>"}).join(" · "))||"—"}</div>`
+  ?`<div class="pc" style="margin:6px 0">أصفار الأسوار: ${(wallParts.map(pt=>{const zv=(bd.partZeros&&bd.partZeros[pt]!=null)?bd.partZeros[pt]:"—";return esc(pt)+": <b>"+esc(String(zv))+"</b>"+wallDataView(bd,pt)}).join("<br>"))||"—"}</div>`
   :`<div><small>الصفر المعماري</small><b>${bd.zero||"0"}</b></div>`;
  const partsNonWall=hasP&&!isWall;
  const partZerosUI=partsNonWall?`<div class="st" style="margin-top:10px">الصفر المعماري لكل مخزن / قسم <span class="tag" style="background:#0d9488">أصفار مستقلة</span></div>
@@ -1789,6 +1799,7 @@ ${plansBox(id,i,bd)}
   <div><small>تشطيبات</small><b style="color:${col(Math.round(pr(bd,pt,"f")))}">${Math.round(pr(bd,pt,"f"))}%</b></div>
  </div>
  ${hsMini(bd)}
+ ${(bd.type==="سور"&&pt)?wallDataView(bd,pt):""}
  ${sec("أعمال الخرسانات والمناسيب","c")}${sec("التشطيبات","f")}
  ${exclBox(id,i,bd,pt)}
  ${extraSec}
@@ -1797,6 +1808,59 @@ ${plansBox(id,i,bd)}
 
 
 function touch(id,i){S[id].bs[i].updated=Date.now()}
+/** بيانات كل سور: طول الـ Step وعدد الباكيات وأطوالها (إدخال مرة واحدة للمقاول) */
+const wdGet=(b,pt)=>(b&&b.wallData&&b.wallData[pt])||{};
+function wdEnsure(b,pt){if(!b.wallData)b.wallData={};if(!b.wallData[pt])b.wallData[pt]={step:"",n:"",bays:[]};if(!Array.isArray(b.wallData[pt].bays))b.wallData[pt].bays=[];return b.wallData[pt]}
+function wallDataUI(id,i,bd,pt){
+  const d=wdGet(bd,pt),n=parseInt(d.n)||0,bays=Array.isArray(d.bays)?d.bays:[];
+  const q=esc(pt),sum=bays.reduce((a,x)=>a+(parseFloat(x)||0),0);
+  return `<div style="grid-column:1/-1;margin-top:4px;padding-top:8px;border-top:1px dashed var(--ln)">
+   <div class="fg" style="margin:0 0 6px">
+    <div><label>طول الـ Step (م)</label><input type="number" step="0.01" min="0" value="${esc(String(d.step??""))}" placeholder="0.00"${bdAttr(bd,'ws:'+pt,d.step)} onchange="setWallStep('${id}',${i},'${q}',this.value)"></div>
+    <div><label>عدد الباكيات</label><input type="number" min="0" max="200" value="${n||""}" placeholder="0"${bdAttr(bd,'wb:'+pt,n||"")} onchange="setWallBays('${id}',${i},'${q}',this.value)"></div>
+   </div>
+   ${n?`<div class="pc" style="margin-bottom:4px">أطوال الباكيات (م)</div>
+   <div class="fg" style="margin:0 0 6px">${Array.from({length:n},(_,k)=>`<div><label>باكية ${k+1}</label><input type="number" step="0.01" min="0" value="${esc(String(bays[k]??""))}" placeholder="0.00"${bdAttr(bd,'wl:'+pt+':'+k,bays[k])} onchange="setWallBayLen('${id}',${i},'${q}',${k},this.value)"></div>`).join("")}</div>
+   <div class="pc">إجمالي أطوال الباكيات: <b>${sum.toFixed(2)}</b> م</div>`:""}
+  </div>`;
+}
+function wallDataView(bd,pt){
+  const d=wdGet(bd,pt),n=parseInt(d.n)||0,bays=Array.isArray(d.bays)?d.bays:[];
+  const has=(d.step!==""&&d.step!=null)||n;
+  if(!has)return "";
+  const sum=bays.reduce((a,x)=>a+(parseFloat(x)||0),0);
+  return `<div class="pc" style="margin:4px 0">${(d.step!==""&&d.step!=null)?"طول الـ Step: <b>"+esc(String(d.step))+"</b> م":""}${n?" · عدد الباكيات: <b>"+n+"</b>"+(bays.some(x=>x!==""&&x!=null)?" ("+bays.map(x=>esc(String(x===""||x==null?"—":x))).join(" / ")+" م) · الإجمالي <b>"+sum.toFixed(2)+"</b> م":""):""}</div>`;
+}
+function _wdGuard(id,i,key,cur){
+  const b=S[id].bs[i];
+  if(!guardWrite()){battalion(ALL.find(x=>x.id===id));return null}
+  if(bdLocked(b,key,cur)){lockToast();battalion(ALL.find(x=>x.id===id));return null}
+  return b;
+}
+function setWallStep(id,i,pt,val){
+  const b=_wdGuard(id,i,'ws:'+pt,wdGet(S[id].bs[i],pt).step);if(!b)return;
+  wdEnsure(b,pt).step=val;bdAfterWrite(b,'ws:'+pt,val);touch(id,i);save();
+  if(!isAdmin)toast("✅ تم الحفظ — التعديل للإدارة فقط");
+  battalion(ALL.find(x=>x.id===id));
+}
+function setWallBays(id,i,pt,val){
+  const d0=wdGet(S[id].bs[i],pt);
+  const b=_wdGuard(id,i,'wb:'+pt,(parseInt(d0.n)||0)||"");if(!b)return;
+  const n=Math.max(0,Math.min(200,parseInt(val)||0));
+  const d=wdEnsure(b,pt);d.n=n||"";
+  while(d.bays.length<n)d.bays.push("");
+  if(d.bays.length>n){d.bays.length=n;if(b.lk)Object.keys(b.lk).forEach(k=>{if(k.startsWith('wl:'+pt+':')&&parseInt(k.split(':').pop())>=n)delete b.lk[k]})}
+  bdAfterWrite(b,'wb:'+pt,n||"");touch(id,i);save();
+  if(!isAdmin)toast("✅ تم الحفظ — التعديل للإدارة فقط");
+  battalion(ALL.find(x=>x.id===id));
+}
+function setWallBayLen(id,i,pt,k,val){
+  const b=_wdGuard(id,i,'wl:'+pt+':'+k,(wdGet(S[id].bs[i],pt).bays||[])[k]);if(!b)return;
+  const d=wdEnsure(b,pt);while(d.bays.length<=k)d.bays.push("");
+  d.bays[k]=val;bdAfterWrite(b,'wl:'+pt+':'+k,val);touch(id,i);save();
+  if(!isAdmin)toast("✅ تم الحفظ — التعديل للإدارة فقط");
+  battalion(ALL.find(x=>x.id===id));
+}
 /** حذف (استبعاد) بند من مبنى/قسم — للإدارة فقط. البند المستبعد لا يظهر ولا يدخل في أي نسبة */
 function exclItem(id,i,pt,code){
   if(!isAdmin){requireAdmin(()=>exclItem(id,i,pt,code));return}
@@ -1921,6 +1985,7 @@ function setWallZerosCount(id,i,n){
   }
   // drop zeros for removed parts
   Object.keys(b.partZeros).forEach(k=>{if(!parts.includes(k))delete b.partZeros[k]});
+  if(b.wallData)Object.keys(b.wallData).forEach(k=>{if(!parts.includes(k))delete b.wallData[k]});
   b.parts=parts;
   b.zero=b.partZeros[parts[0]]??b.zero??"0";
   touch(id,i);save();toast("تم ضبط "+n+" صفر معماري / سور");
@@ -1959,6 +2024,8 @@ function setWallPartName(id,i,idx,name){
     });
   }
   if(b.ex){const pre=old+"~";Object.keys(b.ex).forEach(k=>{if(k.startsWith(pre)){b.ex[name+"~"+k.slice(pre.length)]=b.ex[k];delete b.ex[k]}})}
+  if(b.wallData&&b.wallData[old]){b.wallData[name]=b.wallData[old];delete b.wallData[old]}
+  if(b.lk)['pz:','pf:','ws:','wb:','wl:'].forEach(pf=>Object.keys(b.lk).forEach(k=>{if(k===pf+old||k.startsWith(pf+old+':')){b.lk[pf+name+k.slice((pf+old).length)]=b.lk[k];delete b.lk[k]}}));
   b.parts[idx]=name;
   touch(id,i);save();battalion(ALL.find(x=>x.id===id));
 }
@@ -3461,10 +3528,18 @@ function syncOnRemote(val){
   }catch(e){}
   _syncLastRemoteTs=remoteTs||Date.now();
   _syncApplying=true;
+  // احتفظ بالتواريخ المحلية لو أحدث من التي وصلت من السحابة
+  const _localD={};
+  try{Object.keys(S||{}).forEach(k=>{const o=S[k];if(o&&o.dTs)_localD[k]={s:o.startDate,e:o.endDate,t:+o.dTs||0}})}catch(e){}
+  let _keptD=false;
   try{
     S=val.S;
     ALL.forEach(b=>{S[b.id]=S[b.id]||{bs:[],land:0};(S[b.id].bs||[]).forEach(m=>{if(m&&typeof m==="object"&&(!m.it||typeof m.it!=="object"))m.it={};});});
     seedUnits();
+    Object.keys(_localD).forEach(k=>{
+      const L=_localD[k];S[k]=S[k]||{bs:[],land:0};
+      if(L.t>(+S[k].dTs||0)){S[k].startDate=L.s;S[k].endDate=L.e;S[k].dTs=L.t;_keptD=true}
+    });
     if(val.team&&typeof teamApplyRemote==="function"){try{teamApplyRemote(val.team)}catch(e){}}
     saveLocal();
     if(remoteTs)localStorage.setItem("kataeb_ts",String(remoteTs));
@@ -3472,6 +3547,7 @@ function syncOnRemote(val){
     syncSetStatus("on","🟢 محدّث");
   }catch(e){console.error(e)}
   _syncApplying=false;
+  if(_keptD)syncSchedulePush(true);
 }
 function syncSchedulePush(force){
   if(_syncApplying&&!force)return;
