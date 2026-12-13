@@ -3423,13 +3423,14 @@ function syncSaveCfg(partial){
   try{localStorage.setItem(FB_CFG_KEY,JSON.stringify(next))}catch(e){}
   return next;
 }
+const APP_VER="13";
 let _fbApp=null,_fbDb=null,_fbRef=null,_fbUnsub=null,_syncApplying=false,_syncPushTimer=null,_syncStatus="off",_syncLastRemoteTs=0,_syncReady=false,_syncPushing=false;
 function syncSetStatus(st,msg){
   _syncStatus=st;
   let el=document.getElementById("syncBadge");
   if(!el){el=document.createElement("div");el.id="syncBadge";el.className="sync-badge";document.body.appendChild(el)}
   el.className="sync-badge "+(st==="on"?"on":st==="wait"?"wait":"off");
-  el.textContent=msg||(st==="on"?"🟢 مزامنة":st==="wait"?"🟠 جاري المزامنة":"🔴 بدون مزامنة");
+  el.textContent=(msg||(st==="on"?"🟢 مزامنة":st==="wait"?"🟠 جاري المزامنة":"🔴 بدون مزامنة"))+" · v"+APP_VER;
 }
 function syncLoadSdk(){
   if(window.firebase&&window.firebase.database)return Promise.resolve();
@@ -3450,7 +3451,11 @@ function syncLoadSdk(){
 function syncPath(){
   const cfg=syncGetCfg();
   const room=(cfg.room||FB_DEFAULT_ROOM).replace(/[.#$\[\]]/g,"_");
-  return "rooms/"+room+"/state";
+  return "rooms/"+room+"/state_v2";
+}
+function syncOldPath(){
+  const cfg=syncGetCfg();
+  return "rooms/"+(cfg.room||FB_DEFAULT_ROOM).replace(/[.#$\[\]]/g,"_")+"/state";
 }
 function syncDisconnect(){
   try{if(_fbRef){_fbRef.off();_fbRef=null}}catch(e){}
@@ -3481,6 +3486,20 @@ async function syncConnect(){
     _fbDb=firebase.database(_fbApp);
     syncDisconnect();
     _fbRef=_fbDb.ref(syncPath());
+    try{
+      const cur=await _fbRef.once("value");
+      if(!cur.exists()){
+        const old=await _fbDb.ref(syncOldPath()).once("value");
+        const ov=old.val();
+        if(ov&&ov.S&&typeof ov.S==="object"){
+          await _fbRef.transaction(c=>{
+            if(c&&c.S)return;   // سبقنا جهاز آخر
+            const merged=mergeState(_norm(_clone(ov.S)),_norm(_clone(S)),null);
+            const o={S:_encKeys(_clone(merged)),ts:Date.now()};if(ov.team)o.team=ov.team;return o;
+          },undefined,false);
+        }
+      }
+    }catch(e){console.error("migrate",e)}
     _fbRef.on("value",snap=>{
       try{syncOnRemote(snap.val())}catch(e){console.error("syncOnRemote",e)}
     },err=>{
@@ -3586,12 +3605,17 @@ function _norm(o){
     c.bs.forEach(m=>{if(m&&typeof m==="object"&&(!m.it||typeof m.it!=="object"))m.it={}})});
   return o;
 }
+const _EK={".":"\uE000","$":"\uE001","#":"\uE002","[":"\uE003","]":"\uE004","/":"\uE005"};
+const _DK=Object.fromEntries(Object.entries(_EK).map(([a,b])=>[b,a]));
+const _mapKeys=(o,f)=>{if(Array.isArray(o))return o.map(x=>_mapKeys(x,f));if(o&&typeof o==="object"){const r={};Object.keys(o).forEach(k=>{r[f(k)]=_mapKeys(o[k],f)});return r}return o};
+const _encKeys=o=>_mapKeys(o,k=>k.replace(/[.$#\[\]\/]/g,c=>_EK[c]));
+const _decKeys=o=>_mapKeys(o,k=>k.replace(/[\uE000-\uE005]/g,c=>_DK[c]));
 let _syncBase=null;try{_syncBase=JSON.parse(localStorage.getItem("kataeb_base")||"null")}catch(e){}
 function _setBase(o){try{_syncBase=JSON.parse(JSON.stringify(o,(k,v)=>typeof v==="string"?_sig(v):v));localStorage.setItem("kataeb_base",JSON.stringify(_syncBase))}catch(e){}}
-let _syncLastPushTs=0,_syncPushAgain=false;
+let _syncLastPushTs=0,_syncPushAgain=false,_syncFails=0;
 
 function syncAdopt(val,pushed){
-  const R=_norm(_clone(val.S)),prev=S;
+  const R=_norm(_decKeys(_clone(val.S))),prev=S;
   const base=_wiped(_countBs(S),_countBs(R))?null:(pushed||_syncBase);
   _syncApplying=true;
   try{
@@ -3630,20 +3654,22 @@ async function syncPush(){
   let team=null;try{if(typeof teamSnapshot==="function")team=teamSnapshot()}catch(e){}
   try{
     // transaction: ندمج تعديلاتنا فوق آخر نسخة على السحابة بدل استبدالها
-    const res=await _fbRef.transaction(cur=>{
+    const _tx=_fbRef.transaction(cur=>{
       const curS=cur&&cur.S&&typeof cur.S==="object"?cur.S:null;
       let merged=snap;
       if(curS){
-        const R=_norm(_clone(curS));
+        const R=_norm(_decKeys(_clone(curS)));
         const useBase=_wiped(_countBs(snap),_countBs(R))?null:baseAtPush;
         merged=mergeState(R,snap,useBase);
       }
-      const out={S:_clone(merged),ts:Date.now()};
+      const out={S:_encKeys(_clone(merged)),ts:Date.now()};
       const ct=cur&&cur.team,lt=team;
       const t=(ct&&(+ct.ts||0)>(lt?+lt.ts||0:0))?ct:lt;
       if(t)out.team=t;
       return out;
     },undefined,false);
+    const res=await Promise.race([_tx,new Promise((_,rej)=>setTimeout(()=>rej(new Error("timeout")),25000))]);
+    _syncFails=0;
     if(res&&res.committed){
       const val=res.snapshot.val();
       _syncLastPushTs=+val.ts||0;
@@ -3653,7 +3679,8 @@ async function syncPush(){
     }
   }catch(e){
     console.error("syncPush",e);
-    syncSetStatus("off","🔴 فشل الرفع");
+    syncSetStatus("off","🔴 فشل الرفع — إعادة المحاولة");
+    if(++_syncFails<=8)setTimeout(()=>syncSchedulePush(true),Math.min(30000,3000*_syncFails));
   }
   _syncPushing=false;
   if(_syncPushAgain){_syncPushAgain=false;syncSchedulePush()}
@@ -3757,7 +3784,8 @@ function promptInstallApp(){
 window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();_deferredInstall=e;try{localStorage.removeItem('uc_app_installed')}catch(_){}updateInstallBtn()});
 window.addEventListener('appinstalled',()=>{_deferredInstall=null;try{localStorage.setItem('uc_app_installed','1')}catch(e){}updateInstallBtn();try{toast('تم تثبيت Union Consult')}catch(e){}});
 if('serviceWorker' in navigator&&/^https?:$/.test(location.protocol)&&window.isSecureContext){
-  window.addEventListener('load',()=>{navigator.serviceWorker.register('./sw.js').catch(err=>console.warn('SW',err));updateInstallBtn()});
+  window.addEventListener('load',()=>{navigator.serviceWorker.register('./sw.js').then(r=>{try{r.update()}catch(_){}}).catch(err=>console.warn('SW',err));
+    navigator.serviceWorker.addEventListener('controllerchange',()=>{try{if(sessionStorage.getItem('uc_reloaded')==='1')return;sessionStorage.setItem('uc_reloaded','1')}catch(_){}location.reload()});updateInstallBtn()});
 }else{window.addEventListener('load',updateInstallBtn)}
 setTimeout(updateInstallBtn,400);
 
