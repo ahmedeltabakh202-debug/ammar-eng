@@ -704,7 +704,7 @@ const itOn=(b,pt,k)=>{const d=(b&&b.it||{})[kk(pt,k)];return !!d&&((d.r!==""&&d.
 // الأدوار المتكررة (أول، ثاني، علوي...) تبدأ البنود فيها من الأعمدة: بدون حفر/إحلال/عاديات/مسلحات/رقاب، وبدون دكات الأرضيات
 const FOUND=["dig","fill","lean","rc","neck","floor"];
 const isRepFloor=pt=>{if(!pt)return false;const n=String(pt).replace(/[أإآ]/g,"ا").replace(/ى/g,"ي").replace(/ة/g,"ه");return /^(ال)?(دور|طابق)/.test(n.trim())&&!/ارضي|بدروم|سرداب|قبو/.test(n)};
-const itHid=(b,pt,k)=>FOUND.includes(k)&&isRepFloor(pt);
+const itHid=(b,pt,k)=>(FOUND.includes(k)&&isRepFloor(pt))||!!(b&&b.ex&&b.ex[kk(pt,k)]);
 const itAct=(b,pt,t)=>IT.filter(i=>i[2]==t&&!itHid(b,pt,i[0])&&(!i[3]||itOn(b,pt,i[0])));
 const bp=(b,t)=>{if(!b)return 0;const it=b.it||{};return avg(PT(b).flatMap(pt=>itAct(b,pt,t).map(i=>+(it[kk(pt,i[0])]?.p)||0)))};
 // Progress of a building. Includes custom/extra items. Paused buildings are filtered in bnp().
@@ -1606,7 +1606,7 @@ function battalion(b){
       <div><label>اسم الدور ${pi+1} <span class="tag" style="background:#e0912b">دور متكرر</span></label>
        <input value="${esc(pt)}"${isAdmin?'':BD_ADMIN_ATTR} onchange="setWallPartName('${id}',${i},${pi},this.value)"></div>
       <div><label>منسوب التشطيب</label>
-       <input type="number" step="0.01" value="${esc(String(fv))}" placeholder="${esc(String(bd.zero||0))}"${bdAttr(bd,'pf:'+pt,fv)}
+       <input type="number" step="0.01" value="${esc(String(fv))}" placeholder="${esc(String(bd.finish||"0.00"))}"${bdAttr(bd,'pf:'+pt,fv)}
         onchange="setPartFinishVal('${id}',${i},'${esc(pt)}',this.value)"></div>
      </div>`}
      return `<div class="fg" style="margin-bottom:8px;padding:10px;background:var(--hd);border-radius:8px;border:1px solid var(--ln)">
@@ -1699,7 +1699,7 @@ function battalion(b){
    const prevK=myIx>0?kk(pt,sameT[myIx-1][0]):"";
    const selRef=d.refKey||prevK;
    const hasRel=d.refH!=null&&d.refH!=="";
-   const refOpts=`<option value="">— اختر البند —</option>`+IT.filter(x=>x[0]!==k[0]).map(x=>{const v=kk(pt,x[0]);return `<option value="${esc(v)}"${v===selRef?" selected":""}>${esc(x[1])}</option>`}).join("");
+   const refOpts=`<option value="">— اختر البند —</option>`+IT.filter(x=>x[0]!==k[0]&&!itHid(bd,pt,x[0])).map(x=>{const v=kk(pt,x[0]);return `<option value="${esc(v)}"${v===selRef?" selected":""}>${esc(x[1])}</option>`}).join("");
    const relUI=`<div class="relb"><div class="rel-t">📐 حساب المنسوب من بند آخر <small>(اختياري)</small></div>
      <div class="rel-g"><div><label>البند المرجعي</label><select${hasRel?` onchange="setRel('${id}',${i},'${key}',this)"`:""}>${refOpts}</select></div>
      <div><label>ارتفاعه من البند</label><input type="number" step="0.01" value="${hasRel?esc(String(d.refH)):""}" placeholder="0.00" onchange="setRel('${id}',${i},'${key}',this)"></div></div>
@@ -1734,6 +1734,7 @@ function battalion(b){
     ${hsBtnH(id,i,pt,k[0],d)}
     ${quick}
     <div class="fg">${recvBlock}</div>
+     ${isAdmin?`<div style="margin-top:10px"><button class="x" style="font-size:13px;padding:8px 14px" onclick="exclItem('${id}',${i},'${esc(pt)}','${k[0]}')">🗑️ حذف هذا البند من المبنى (لا يدخل في النسبة)</button></div>`:""}
    </div>
   </details>`}).join("");
  const sec=(title,t)=>{const its=itAct(bd,pt,t);const ps=its.map(k=>+((bd.it[kk(pt,k[0])]||{}).p)||0);const a=Math.round(avg(ps));const dn=ps.filter(v=>v>=100).length;
@@ -1779,7 +1780,7 @@ function battalion(b){
  <div class="bh"><div class="bi">${ico(pt||bd.name)}</div><div class="bt"><h2>${esc(pt||bd.name)}</h2><div class="pc">${esc(bd.type||"")}${hasP&&pt?" · "+esc(bd.name):""} · آخر تحديث ${fmtDate(bd.updated)||"—"}</div></div><div class="bpc" style="color:${bd.paused?"var(--mut)":col(tot)}">${bd.paused?"⏸":tot+"%"}</div></div>
  ${bd.paused?`<div class="pc" style="background:var(--hd);padding:8px 12px;border-radius:8px;margin-bottom:10px;border-right:4px solid #6b7280">هذا المبنى <b>موقوف</b> — لا يدخل في حساب نسبة الإنجاز الكلية للكتيبة/الشركة.</div>`:""}
 ${plansBox(id,i,bd)}
- ${isAdmin&&hasP?`<div class="row" style="margin:0 0 10px"><label>${isRepFloor(pt)?"منسوب التشطيب «"+esc(pt)+"»":"تعديل صفر «"+esc(pt)+"»"}</label>${isRepFloor(pt)?`<input type="number" step="0.01" value="${esc(String((bd.partFinish&&bd.partFinish[pt]!=null)?bd.partFinish[pt]:""))}" placeholder="${esc(String(bd.zero||0))}" style="max-width:140px" onchange="setPartFinishVal('${id}',${i},'${esc(pt)}',this.value)">`:`<input type="number" step="0.01" value="${esc(String((bd.partZeros&&bd.partZeros[pt]!=null)?bd.partZeros[pt]:""))}" placeholder="${esc(String(bd.zero||0))}" style="max-width:140px" onchange="${isWall?"setWallZeroVal":"setPartZeroVal"}('${id}',${i},'${esc(pt)}',this.value)">`}</div>`:""}
+ ${isAdmin&&hasP?`<div class="row" style="margin:0 0 10px"><label>${isRepFloor(pt)?"منسوب التشطيب «"+esc(pt)+"»":"تعديل صفر «"+esc(pt)+"»"}</label>${isRepFloor(pt)?`<input type="number" step="0.01" value="${esc(String((bd.partFinish&&bd.partFinish[pt]!=null)?bd.partFinish[pt]:""))}" placeholder="${esc(String(bd.finish||"0.00"))}" style="max-width:140px" onchange="setPartFinishVal('${id}',${i},'${esc(pt)}',this.value)">`:`<input type="number" step="0.01" value="${esc(String((bd.partZeros&&bd.partZeros[pt]!=null)?bd.partZeros[pt]:""))}" placeholder="${esc(String(bd.zero||0))}" style="max-width:140px" onchange="${isWall?"setWallZeroVal":"setPartZeroVal"}('${id}',${i},'${esc(pt)}',this.value)">`}</div>`:""}
  <div class="kp kp5">
   <div><small>${hasP?(isRepFloor(pt)?"منسوب تشطيب "+esc(pt):"صفر "+esc(pt)):"الصفر المعماري"}</small><b>${z.toFixed(2)}</b></div>
   <div><small>الأرض الطبيعية</small><b>${gv(bd.ground)}</b></div>
@@ -1789,12 +1790,35 @@ ${plansBox(id,i,bd)}
  </div>
  ${hsMini(bd)}
  ${sec("أعمال الخرسانات والمناسيب","c")}${sec("التشطيبات","f")}
+ ${exclBox(id,i,bd,pt)}
  ${extraSec}
  `+(hasP?"":setsBox);
 }
 
 
 function touch(id,i){S[id].bs[i].updated=Date.now()}
+/** حذف (استبعاد) بند من مبنى/قسم — للإدارة فقط. البند المستبعد لا يظهر ولا يدخل في أي نسبة */
+function exclItem(id,i,pt,code){
+  if(!isAdmin){requireAdmin(()=>exclItem(id,i,pt,code));return}
+  const it=IT.find(x=>x[0]===code);if(!it)return;
+  confirmModal('حذف البند','هل تريد حذف «'+it[1]+'» من '+(pt||S[id].bs[i].name)+'؟ لن يظهر ولن يدخل في النسبة، ويمكنك استرجاعه لاحقًا.',()=>{
+    const b=S[id].bs[i];if(!b.ex)b.ex={};
+    b.ex[kk(pt,code)]=1;touch(id,i);save();toast("تم حذف البند — لا يدخل في النسبة");rerender(id)
+  });
+}
+function restoreItem(id,i,pt,code){
+  if(!isAdmin){requireAdmin(()=>restoreItem(id,i,pt,code));return}
+  const b=S[id].bs[i];if(b.ex)delete b.ex[kk(pt,code)];
+  touch(id,i);save();toast("تم استرجاع البند");rerender(id)
+}
+function exclBox(id,i,bd,pt){
+  if(!isAdmin)return"";
+  const L=IT.filter(x=>bd.ex&&bd.ex[kk(pt,x[0])]);
+  if(!L.length)return"";
+  return `<div class="st" style="margin-top:14px"><span>🗑️ بنود محذوفة من هذا المبنى</span><span class="pc">${L.length}</span></div>
+  <div class="pc" style="margin-bottom:6px">هذه البنود لا تظهر ولا تدخل في النسبة. اضغط استرجاع لإعادتها.</div>
+  ${L.map(x=>`<div class="row" style="justify-content:space-between;gap:8px"><span>${esc(x[1])}</span><button class="g" style="padding:4px 12px;font-size:12px" onclick="restoreItem('${id}',${i},'${esc(pt)}','${x[0]}')">↩️ استرجاع</button></div>`).join("")}`;
+}
 /** قيمة ممتلئة؟ */
 const valFilled=v=>!(v===""||v==null||(typeof v==="number"&&isNaN(v)));
 /** خانة مقفولة على المقاول بعد أول تعبئة */
@@ -1878,7 +1902,7 @@ function delExtra(id,i,exId){
 // Architectural zeros for walls (multiple zeros → multiple wall parts)
 const getZero=(b,pt)=>{
   // الأدوار المتكررة: الارتفاع يُحسب من منسوب التشطيب الخاص بكل دور، وإلا يُستخدم صفر المبنى
-  if(isRepFloor(pt)){const f=b.partFinish&&b.partFinish[pt];if(f!=null&&f!=="")return parseFloat(f)||0;return parseFloat(b.zero)||0}
+  if(isRepFloor(pt)){const f=b.partFinish&&b.partFinish[pt];if(f!=null&&f!=="")return parseFloat(f)||0;return parseFloat(b.finish)||0}
   if(pt && b.partZeros && b.partZeros[pt]!=null && b.partZeros[pt]!=="") return parseFloat(b.partZeros[pt])||0;
   return parseFloat(b.zero)||0;
 };
@@ -1934,6 +1958,7 @@ function setWallPartName(id,i,idx,name){
       }
     });
   }
+  if(b.ex){const pre=old+"~";Object.keys(b.ex).forEach(k=>{if(k.startsWith(pre)){b.ex[name+"~"+k.slice(pre.length)]=b.ex[k];delete b.ex[k]}})}
   b.parts[idx]=name;
   touch(id,i);save();battalion(ALL.find(x=>x.id===id));
 }
