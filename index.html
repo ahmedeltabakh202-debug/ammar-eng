@@ -2387,8 +2387,9 @@ function hsCalc(code,h){const c=HSC[code];let v=0,v2=0;((h&&h.rows)||[]).forEach
  const kind=CONC_KINDS[ck]||null;
  const kg=(h.cem===""||h.cem==null)?(kind?kind.cem:(c.cem||0)):HN(h.cem);
  const fk=(h.fe===""||h.fe==null)?(kind?kind.fe:(c.fe||0)):HN(h.fe);
- const conc=c.conc?v:0;
- return{v,v2,conc,cem:conc?v*kg/1000:0,fe:conc?v*fk/1000:0,ck,kind:kind?kind.n:""}}
+ const wp=c.conc?Math.max(0,HN(h.waste)):0;      // نسبة الهالك %
+ const conc=c.conc?v*(1+wp/100):0;               // الخرسانة المطلوبة شاملة الهالك
+ return{v,v2,conc,net:c.conc?v:0,waste:wp,cem:conc?conc*kg/1000:0,fe:c.conc&&v?v*fk/1000:0,ck,kind:kind?kind.n:""}}
 function hsMerge(o,x){o.dig+=x.dig;o.fill+=x.fill;o.conc+=x.conc;o.cem+=x.cem;o.ceB+=x.ceB;o.cePk+=x.cePk;o.fe+=x.fe;
  Object.keys(x.by||{}).forEach(k=>{const e=o.by[k]=o.by[k]||{v:0,cem:0,fe:0,ck:{}};e.v+=x.by[k].v;e.cem+=x.by[k].cem;e.fe+=x.by[k].fe||0;
   Object.keys(x.by[k].ck||{}).forEach(ck=>{const z=e.ck[ck]=e.ck[ck]||{conc:0,cem:0,fe:0};z.conc+=x.by[k].ck[ck].conc;z.cem+=x.by[k].ck[ck].cem;z.fe+=x.by[k].ck[ck].fe})});
@@ -2867,6 +2868,7 @@ function hsRender(){
     '<option value="packed"'+(h.ct==="packed"?" selected":"")+'>معبأ (شكائر لخدمة الموقع)</option></select>'+
     '<div class="hg"><div><label>عيار الإسمنت (كجم / م³)</label><input type="number" step="any" min="0" class="hi" value="'+esc(String(h.cem))+'"'+dis+' oninput="hsCem(this.value)"></div>'+
     '<div><label>نسبة الحديد (كجم / م³)</label><input type="number" step="any" min="0" class="hi" value="'+esc(String(h.fe!=null&&h.fe!==""?h.fe:0))+'"'+dis+' oninput="hsFe(this.value)"></div>'+
+    '<div><label>نسبة الهالك (%)</label><input type="number" step="any" min="0" max="50" class="hi" placeholder="0" value="'+esc(String(h.waste!=null&&h.waste!==""?h.waste:""))+'"'+dis+' oninput="hsWaste(this.value)"></div>'+
     '</div><div class="pc" style="margin-top:4px">النظافة والعادية بدون حديد · المسلحة وعالية الإجهاد بالحديد — التفصيل يظهر في كميات المواد</div></div>'):"";
   const hint=(typeof hsHint!=="undefined"&&hsHint[code])?('<div class="pc" style="margin-bottom:6px">'+hsHint[code]+'</div>'):"";
   const head=inline?"":('<h3>📐 حصر: '+esc(itn)+'</h3><div class="pc" style="margin-bottom:8px">'+esc(b.name)+(pt?" / "+esc(pt):"")+'</div>');
@@ -2901,11 +2903,12 @@ function hsUpd(){
   el.innerHTML=`الناتج: <b>${hf(c.c(v))} ${c.u}</b>${c.c2?` · <b>${hf(c.c2(v))} ${c.u2}</b>`:""}${c.i?` · ${c.i(v)}`:""}`});
  const r=hsCalc(code,h);
  const T=document.getElementById("hsT");if(!T)return;
- T.innerHTML=`<div class="pc">الإجمالي</div><b>${hf(r.v)} ${c.u}</b>${c.c2?`<div class="pc">${hf(r.v2)} ${c.u2}</div>`:""}${c.conc?`<div class="pc" style="margin-top:4px">${r.kind?`<b>${r.kind}</b> · `:""}خرسانة: <b>${hf(r.conc)} م³</b> · أسمنت ${h.ct==="packed"?"معبأ":"سائب"}: <b>${hf(r.cem)} طن</b> (≈ ${hf(r.cem/CEM_D)} م³${h.ct==="packed"?" ≈ "+hf(r.cem*20)+" شيكارة":""}) · حديد: <b>${hf(r.fe)} طن</b><br><span>(يُرحَّل لكميات المواد حسب النوع)</span></div>`:""}`}
+ T.innerHTML=`<div class="pc">الإجمالي</div><b>${hf(r.v)} ${c.u}</b>${c.c2?`<div class="pc">${hf(r.v2)} ${c.u2}</div>`:""}${c.conc?`<div class="pc" style="margin-top:4px">${r.kind?`<b>${r.kind}</b> · `:""}خرسانة: <b>${hf(r.conc)} م³</b>${r.waste?` <span>(صافي ${hf(r.net)} + هالك ${r.waste}%)</span>`:""} · أسمنت ${h.ct==="packed"?"معبأ":"سائب"}: <b>${hf(r.cem)} طن</b> (≈ ${hf(r.cem/CEM_D)} م³${h.ct==="packed"?" ≈ "+hf(r.cem*20)+" شيكارة":""}) · حديد: <b>${hf(r.fe)} طن</b><br><span>(يُرحَّل لكميات المواد حسب النوع)</span></div>`:""}`}
 function hsF(x,f,val){const r=HS.h.rows[x];r.v=r.v||{};r.v[f]=val;hsUpd()}
 function hsNm(x,val){HS.h.rows[x].n=val}
 function hsCem(val){HS.h.cem=val;hsUpd()}
 function hsFe(val){HS.h.fe=val;hsUpd()}
+function hsWaste(val){HS.h.waste=val;hsUpd()}
 function hsCt(val){HS.h.ct=val;hsUpd()}
 function hsCk(val){
   HS.h.ck=val;
@@ -3573,6 +3576,8 @@ function mergeState(R,L,B){
   return out;
 }
 const _clone=o=>JSON.parse(JSON.stringify(o));
+/** السحابة اتمسحت (غالبًا جهاز بنسخة قديمة): تجاهل الأساس عشان تتسترجع البيانات من نسختنا */
+const _wiped=(nLocal,nCloud)=>(nLocal===0&&nCloud>0)||(nLocal>=6&&nCloud<nLocal*0.5);
 const _countBs=o=>{let n=0;Object.keys(o||{}).forEach(k=>{const b=o[k]&&o[k].bs;if(Array.isArray(b))n+=b.length;else if(b&&typeof b==="object")n+=Object.keys(b).length});return n};
 function _norm(o){
   ALL.forEach(b=>{o[b.id]=o[b.id]||{bs:[],land:0}});
@@ -3587,7 +3592,7 @@ let _syncLastPushTs=0,_syncPushAgain=false;
 
 function syncAdopt(val,pushed){
   const R=_norm(_clone(val.S)),prev=S;
-  const base=pushed||((_countBs(S)===0&&_countBs(R)>0)?null:_syncBase);
+  const base=_wiped(_countBs(S),_countBs(R))?null:(pushed||_syncBase);
   _syncApplying=true;
   try{
     S=_norm(mergeState(R,S,base));
@@ -3630,7 +3635,7 @@ async function syncPush(){
       let merged=snap;
       if(curS){
         const R=_norm(_clone(curS));
-        const useBase=(_countBs(snap)===0&&_countBs(R)>0)?null:baseAtPush;
+        const useBase=_wiped(_countBs(snap),_countBs(R))?null:baseAtPush;
         merged=mergeState(R,snap,useBase);
       }
       const out={S:_clone(merged),ts:Date.now()};
