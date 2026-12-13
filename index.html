@@ -500,7 +500,7 @@ try{
   const lsTs=+localStorage.getItem("kataeb_ts")||0;
   const hasEmb=EMBEDDED_DATA&&typeof EMBEDDED_DATA==="object";
   if(hasEmb&&(!lsRaw||(+EMBEDDED_TS||0)>lsTs)){
-    S=JSON.parse(JSON.stringify(EMBEDDED_DATA));
+    S=JSON.parse(JSON.stringify(EMBEDDED_DATA));try{localStorage.removeItem("kataeb_base")}catch(e){}
     try{localStorage.setItem(KEY,JSON.stringify(S));localStorage.setItem("kataeb_ts",String(+EMBEDDED_TS||Date.now()));localStorage.removeItem("kataeb_v1")}catch(e){}
   }else{S=JSON.parse(lsRaw||"{}")}
 }catch(e){S={}}
@@ -3510,44 +3510,104 @@ function softRefresh(){
   }catch(e){console.error("softRefresh",e);try{route()}catch(_e){}}
 }
 
-function syncOnRemote(val){
-  if(!val||typeof val!=="object")return;
-  const remoteTs=+val.ts||0;
-  const localTs=+localStorage.getItem("kataeb_ts")||0;
-  if(_syncPushing)return;
-  if(remoteTs&&remoteTs<=_syncLastRemoteTs)return;
-  if(remoteTs&&remoteTs===localTs)return;
-  if(remoteTs&&remoteTs<localTs){syncSchedulePush(true);return}
-  if(!val.S||typeof val.S!=="object")return;
-  // لا تستبدل بيانات محلية غنية بنسخة سحابية فارغة
-  try{
-    let remoteBs=0,localBs=0;
-    Object.keys(val.S).forEach(k=>{const b=val.S[k];if(b&&Array.isArray(b.bs))remoteBs+=b.bs.length});
-    Object.keys(S||{}).forEach(k=>{const b=S[k];if(b&&Array.isArray(b.bs))localBs+=b.bs.length});
-    if(localBs>0&&remoteBs===0){syncSchedulePush(true);return}
-  }catch(e){}
-  _syncLastRemoteTs=remoteTs||Date.now();
-  _syncApplying=true;
-  // احتفظ بالتواريخ المحلية لو أحدث من التي وصلت من السحابة
-  const _localD={};
-  try{Object.keys(S||{}).forEach(k=>{const o=S[k];if(o&&o.dTs)_localD[k]={s:o.startDate,e:o.endDate,t:+o.dTs||0}})}catch(e){}
-  let _keptD=false;
-  try{
-    S=val.S;
-    ALL.forEach(b=>{S[b.id]=S[b.id]||{bs:[],land:0};(S[b.id].bs||[]).forEach(m=>{if(m&&typeof m==="object"&&(!m.it||typeof m.it!=="object"))m.it={};});});
-    seedUnits();
-    Object.keys(_localD).forEach(k=>{
-      const L=_localD[k];S[k]=S[k]||{bs:[],land:0};
-      if(L.t>(+S[k].dTs||0)){S[k].startDate=L.s;S[k].endDate=L.e;S[k].dTs=L.t;_keptD=true}
+/* ===================== دمج المزامنة (بدل استبدال الكل) =====================
+   كل جهاز كان يرفع نسخته الكاملة فوق السحابة فيمسح بيانات الباقي. الآن:
+   - نحتفظ بنسخة "أساس" (آخر حالة معروفة من السحابة) ونرفع فقط الفرق.
+   - الدمج على مستوى: الشركة ← المبنى (بالمفتاح k) ← البند ← الحقل. */
+const _isO=v=>v&&typeof v==="object"&&!Array.isArray(v);
+const _empty=v=>v==null||(Array.isArray(v)&&!v.length)||(_isO(v)&&!Object.keys(v).length);
+const _sig=v=>(typeof v==="string"&&v.length>500)?"§"+v.length+":"+v.slice(0,24)+":"+v.slice(-24):v;
+function _eq(a,b){
+  if(_empty(a)&&_empty(b))return true;
+  if(a===b)return true;
+  if(typeof a==="string"&&typeof b==="string")return _sig(a)===_sig(b);
+  if(Array.isArray(a)&&Array.isArray(b)){if(a.length!==b.length)return false;for(let i=0;i<a.length;i++)if(!_eq(a[i],b[i]))return false;return true}
+  if(_isO(a)&&_isO(b)){const ks=new Set([...Object.keys(a),...Object.keys(b)]);for(const k of ks)if(!_eq(a[k],b[k]))return false;return true}
+  return false;
+}
+function _mergeVal(r,l,b,hasB,rTs,lTs,key){
+  if(_eq(r,l))return r!==undefined?r:l;
+  if(hasB){if(_eq(l,b))return r;if(_eq(r,b))return l}
+  else{if(_empty(r))return l;if(_empty(l))return r}
+  if(_isO(r)&&_isO(l))return _mergeObj(r,l,_isO(b)?b:{},hasB,rTs,lTs);
+  if((key==="updated"||key==="dTs")&&typeof r==="number"&&typeof l==="number")return Math.max(r,l);
+  return (lTs>=rTs)?l:r;
+}
+function _mergeObj(R,L,B,hasB,rTs,lTs){
+  const out={},ks=new Set([...Object.keys(R||{}),...Object.keys(L||{})]);
+  const r2=(typeof R.updated==="number"?R.updated:rTs),l2=(typeof L.updated==="number"?L.updated:lTs);
+  for(const k of ks){const v=_mergeVal(R[k],L[k],hasB?(B||{})[k]:undefined,hasB,r2,l2,k);if(v!==undefined)out[k]=v}
+  return out;
+}
+function _mergeBs(Rbs,Lbs,Bbs,hasB,rTs,lTs){
+  const key=b=>b&&(b.k||b.name);
+  const R=Array.isArray(Rbs)?Rbs:Object.values(Rbs||{}),L=Array.isArray(Lbs)?Lbs:Object.values(Lbs||{}),B=Array.isArray(Bbs)?Bbs:Object.values(Bbs||{});
+  const mapOf=a=>{const m=new Map();a.forEach(x=>{if(x)m.set(key(x),x)});return m};
+  const mR=mapOf(R),mL=mapOf(L),mB=mapOf(B),used=new Set(),out=[];
+  R.forEach(rb=>{
+    if(!rb)return;const k=key(rb),lb=mL.get(k);
+    if(lb){used.add(k);const hb=hasB&&mB.has(k);out.push(_mergeObj(rb,lb,hb?mB.get(k):{},hb,+rb.updated||rTs,+lb.updated||lTs))}
+    else if(hasB&&mB.has(k)){if(!_eq(rb,mB.get(k)))out.push(rb)}   // حذفه المحلي يُحترم إلا لو تغيّر عند غيرك
+    else out.push(rb);                                              // مبنى جديد من جهاز آخر
+  });
+  L.forEach(lb=>{
+    if(!lb)return;const k=key(lb);if(used.has(k)||mR.has(k))return;
+    if(hasB&&mB.has(k)){if(!_eq(lb,mB.get(k)))out.push(lb)}         // حُذف من السحابة
+    else out.push(lb);                                              // مبنى جديد محليًا
+  });
+  return out;
+}
+function mergeState(R,L,B){
+  const out={},ids=new Set([...Object.keys(R||{}),...Object.keys(L||{})]);
+  ids.forEach(id=>{
+    const r=(R||{})[id],l=(L||{})[id];
+    if(!r){out[id]=l;return}if(!l){out[id]=r;return}
+    const b=B&&B[id],hb=!!b,rTs=+r.dTs||0,lTs=+l.dTs||0,o={};
+    new Set([...Object.keys(r),...Object.keys(l)]).forEach(k=>{
+      if(k==="bs"){o.bs=_mergeBs(r.bs,l.bs,b&&b.bs,hb,rTs,lTs);return}
+      const v=_mergeVal(r[k],l[k],hb?b[k]:undefined,hb,rTs,lTs,k);if(v!==undefined)o[k]=v;
     });
+    if(!Array.isArray(o.bs))o.bs=[];
+    out[id]=o;
+  });
+  return out;
+}
+const _clone=o=>JSON.parse(JSON.stringify(o));
+const _countBs=o=>{let n=0;Object.keys(o||{}).forEach(k=>{const b=o[k]&&o[k].bs;if(Array.isArray(b))n+=b.length;else if(b&&typeof b==="object")n+=Object.keys(b).length});return n};
+function _norm(o){
+  ALL.forEach(b=>{o[b.id]=o[b.id]||{bs:[],land:0}});
+  Object.keys(o).forEach(id=>{const c=o[id];if(!c||typeof c!=="object"){o[id]={bs:[],land:0};return}
+    if(!Array.isArray(c.bs))c.bs=c.bs&&typeof c.bs==="object"?Object.values(c.bs):[];
+    c.bs.forEach(m=>{if(m&&typeof m==="object"&&(!m.it||typeof m.it!=="object"))m.it={}})});
+  return o;
+}
+let _syncBase=null;try{_syncBase=JSON.parse(localStorage.getItem("kataeb_base")||"null")}catch(e){}
+function _setBase(o){try{_syncBase=JSON.parse(JSON.stringify(o,(k,v)=>typeof v==="string"?_sig(v):v));localStorage.setItem("kataeb_base",JSON.stringify(_syncBase))}catch(e){}}
+let _syncLastPushTs=0,_syncPushAgain=false;
+
+function syncAdopt(val,pushed){
+  const R=_norm(_clone(val.S)),prev=S;
+  const base=pushed||((_countBs(S)===0&&_countBs(R)>0)?null:_syncBase);
+  _syncApplying=true;
+  try{
+    S=_norm(mergeState(R,S,base));
+    try{seedUnits()}catch(e){}
     if(val.team&&typeof teamApplyRemote==="function"){try{teamApplyRemote(val.team)}catch(e){}}
-    saveLocal();
-    if(remoteTs)localStorage.setItem("kataeb_ts",String(remoteTs));
-    try{if(typeof softRefresh==="function")softRefresh();else if(typeof route==="function")route()}catch(e){}
+    saveLocal();_setBase(R);
+    if(!_eq(prev,S)){try{if(typeof softRefresh==="function")softRefresh();else if(typeof route==="function")route()}catch(e){}}
     syncSetStatus("on","🟢 محدّث");
-  }catch(e){console.error(e)}
+  }catch(e){console.error("syncAdopt",e)}
   _syncApplying=false;
-  if(_keptD)syncSchedulePush(true);
+  if(!_eq(S,R))syncSchedulePush(true);   // عندنا تعديلات لم تصل للسحابة بعد
+}
+function syncOnRemote(val){
+  if(_syncPushing)return;
+  if(!val||typeof val!=="object"||!val.S||typeof val.S!=="object"){
+    if(_countBs(S)>0)syncSchedulePush(true);   // السحابة فارغة: ارفع بياناتنا
+    return;
+  }
+  if(+val.ts&&+val.ts===_syncLastPushTs)return;  // صدى رفعنا نحن
+  syncAdopt(val,null);
 }
 function syncSchedulePush(force){
   if(_syncApplying&&!force)return;
@@ -3557,22 +3617,41 @@ function syncSchedulePush(force){
 }
 async function syncPush(){
   if(_syncApplying)return;
+  if(_syncPushing){_syncPushAgain=true;return}
   if(!_fbRef){try{await syncConnect()}catch(e){return}}
   if(!_fbRef)return;
-  const ts=Date.now();
-  const payload={S:S,ts:ts};
-  try{if(typeof teamSnapshot==="function")payload.team=teamSnapshot()}catch(e){}
   _syncPushing=true;
-  _syncLastRemoteTs=ts;
-  try{localStorage.setItem("kataeb_ts",String(ts))}catch(e){}
+  const snap=_clone(S),baseAtPush=_syncBase;
+  let team=null;try{if(typeof teamSnapshot==="function")team=teamSnapshot()}catch(e){}
   try{
-    await _fbRef.set(payload);
-    syncSetStatus("on","🟢 تمت المزامنة");
+    // transaction: ندمج تعديلاتنا فوق آخر نسخة على السحابة بدل استبدالها
+    const res=await _fbRef.transaction(cur=>{
+      const curS=cur&&cur.S&&typeof cur.S==="object"?cur.S:null;
+      let merged=snap;
+      if(curS){
+        const R=_norm(_clone(curS));
+        const useBase=(_countBs(snap)===0&&_countBs(R)>0)?null:baseAtPush;
+        merged=mergeState(R,snap,useBase);
+      }
+      const out={S:_clone(merged),ts:Date.now()};
+      const ct=cur&&cur.team,lt=team;
+      const t=(ct&&(+ct.ts||0)>(lt?+lt.ts||0:0))?ct:lt;
+      if(t)out.team=t;
+      return out;
+    },undefined,false);
+    if(res&&res.committed){
+      const val=res.snapshot.val();
+      _syncLastPushTs=+val.ts||0;
+      _syncPushing=false;
+      syncAdopt(val,snap);
+      syncSetStatus("on","🟢 تمت المزامنة");
+    }
   }catch(e){
     console.error("syncPush",e);
     syncSetStatus("off","🔴 فشل الرفع");
   }
-  setTimeout(()=>{_syncPushing=false},1500);
+  _syncPushing=false;
+  if(_syncPushAgain){_syncPushAgain=false;syncSchedulePush()}
 }
 function syncAdminSave(){
   if(!_syncSettingsUnlocked){toast("افتح إعدادات المزامنة بكلمة المرور أولاً");return}
