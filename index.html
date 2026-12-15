@@ -712,7 +712,7 @@ const bt=b=>{
   if(!b)return 0;
   if(!b.it)b.it={};
   const fixed=(bp(b,"c")+bp(b,"f"))/2;
-  const extras=(b.extra||[]).map(e=>+(e.p)||0);
+  const extras=(b.extra||[]).map(e=>+(((b.it&&b.it[e.id]&&b.it[e.id].p!=null)?b.it[e.id].p:e.p))||0);
   if(!extras.length)return fixed;
   return avg([fixed,...extras]);
 };
@@ -1688,29 +1688,32 @@ function battalion(b){
 
  const pt=V.pt||"",z=getZero(bd,pt);
  const pL=p=>p>=100?"مكتمل":p>0?"جاري":"لم يبدأ";
- const rows=t=>IT.filter(k=>k[2]==t&&!itHid(bd,pt,k[0])).map(k=>{
-  const key=kk(pt,k[0]);const d=bd.it[key]||{};
+ ensureExtraHSC(bd);
+ const itemRow=(k,pt,isExtra,z)=>{
+  const key=isExtra?k[0]:kk(pt,k[0]);const d=bd.it[key]||{};
   const r=d.r===""||d.r==null?null:+d.r;
   const diff=r==null?null:(r-z);
   const ds=diff==null?"—":(diff>0?"+"+diff.toFixed(2):diff.toFixed(2));
   const p=+(d.p||0);
   const imgs=reqList(d);
   const thumbs=imgs.length?`<div class="thumbs">${imgs.map((r,n)=>`<div class="tw">${thumbImg(r)}${isAdmin?`<button class="x rm-sm" onclick="delReqImg('${id}',${i},'${key}',${n})">✕</button>`:""}</div>`).join("")}</div>`:"";
-  const chips=[d.reqNo?`<span class="ch">ريكوست ${esc(d.reqNo)}</span>`:"",d.recv?`<span class="ch">👤 ${esc(d.recv)}</span>`:"",(MULTI_LV.includes(k[0])&&Array.isArray(d.lvls)&&d.lvls.length)?`<span class="ch">📏 +${d.lvls.length} مناسيب</span>`:"",(d.refKey&&d.refH!=null&&d.refH!=="")?`<span class="ch">⬆ ${esc((IT.find(x=>kk(pt,x[0])===d.refKey)||[])[1]||"")} ${+d.refH>=0?"+":""}${esc(String(d.refH))}</span>`:"",imgs.length?`<span class="ch">📷 ${imgs.length}</span>`:"",d.note?`<span class="ch">📝 ملاحظة</span>`:"",hsChip(k[0],d)].join("");
+  const chips=[d.reqNo?`<span class="ch">ريكوست ${esc(d.reqNo)}</span>`:"",d.recv?`<span class="ch">👤 ${esc(d.recv)}</span>`:"",((MULTI_LV.includes(k[0])||isExtra)&&Array.isArray(d.lvls)&&d.lvls.length)?`<span class="ch">📏 +${d.lvls.length} مناسيب</span>`:"",(d.refKey&&d.refH!=null&&d.refH!=="")?`<span class="ch">⬆ ${esc((IT.find(x=>kk(pt,x[0])===d.refKey)||[])[1]||(String(d.refKey||"").endsWith("~roof")?"سقف الدور السابق":""))} ${+d.refH>=0?"+":""}${esc(String(d.refH))}</span>`:"",imgs.length?`<span class="ch">📷 ${imgs.length}</span>`:"",d.note?`<span class="ch">📝 ملاحظة</span>`:"",hsChip(k[0],d)].join("");
   const dk=`d-${id}-${i}-${key}`;
    const lvls=Array.isArray(d.lvls)?d.lvls:[];
-   const lvUI=MULTI_LV.includes(k[0])?`<div class="relb lvb"><div class="rel-t">📏 مناسيب إضافية <small>(بالإضافة للمنسوب الأساسي أعلاه)</small></div>
+   const lvUI=(MULTI_LV.includes(k[0])||isExtra)?`<div class="relb lvb"><div class="rel-t">📏 مناسيب إضافية <small>(بالإضافة للمنسوب الأساسي أعلاه)</small></div>
      ${lvls.length?`<div class="lv-r lv-hd"><span>الوصف</span><span>المنسوب</span><span>الفرق</span><span></span></div>`:""}
      ${lvls.map(l=>{const df=(l.r===""||l.r==null||isNaN(+l.r))?"":(+l.r-z).toFixed(2);
        const ln=isFieldLocked(l.n),lr=isFieldLocked(l.r);
        return `<div class="lv-r"><input value="${esc(l.n||"")}" placeholder="مثال: الدور الأول"${lockAttr(l.n)} onchange="setLvl('${id}',${i},'${key}','${l.id}','n',${z},this.value)"><input type="number" step="0.01" value="${esc(String(l.r??""))}" placeholder="0.00"${lockAttr(l.r)} onchange="setLvl('${id}',${i},'${key}','${l.id}','r',${z},this.value)"><input type="number" step="0.01" value="${df}" placeholder="0.00"${lockAttr(l.r)} onchange="setLvl('${id}',${i},'${key}','${l.id}','d',${z},this.value)">${isAdmin?`<button class="x" onclick="delLvl('${id}',${i},'${key}','${l.id}')">✕</button>`:`<span class="pc">${ln||lr?"🔒":""}</span>`}</div>`}).join("")}
      <button class="g" onclick="addLvl('${id}',${i},'${key}')">➕ إضافة منسوب</button></div>`:"";
-   const sameT=IT.filter(x=>x[2]==t);const myIx=sameT.findIndex(x=>x[0]===k[0]);
+   const sameT=IT.filter(x=>x[2]==k[2]);const myIx=sameT.findIndex(x=>x[0]===k[0]);
    const prevK=myIx>0?kk(pt,sameT[myIx-1][0]):"";
-   const selRef=d.refKey||prevK;
+   const _pr=(k[0]==="col"&&isRepFloor(pt))?prevRoofInfo(bd,pt):null;
+    const selRef=d.refKey||(_pr?_pr.key:prevK);
    const hasRel=d.refH!=null&&d.refH!=="";
-   const refOpts=`<option value="">— اختر البند —</option>`+IT.filter(x=>x[0]!==k[0]&&!itHid(bd,pt,x[0])).map(x=>{const v=kk(pt,x[0]);return `<option value="${esc(v)}"${v===selRef?" selected":""}>${esc(x[1])}</option>`}).join("");
+   const refOpts=`<option value="">— اختر البند —</option>`+(_pr?`<option value="${esc(_pr.key)}"${_pr.key===selRef?" selected":""}>⬆ سقف «${esc(_pr.pt)}» (الدور السابق)</option>`:"")+IT.filter(x=>x[0]!==k[0]&&!itHid(bd,pt,x[0])).map(x=>{const v=kk(pt,x[0]);return `<option value="${esc(v)}"${v===selRef?" selected":""}>${esc(x[1])}</option>`}).join("");
    const relUI=`<div class="relb"><div class="rel-t">📐 حساب المنسوب من بند آخر <small>(اختياري)</small></div>
+      ${_pr?`<div class="pc">📌 المنسوب المرجعي للأعمدة = سقف «${esc(_pr.pt)}»: <b>${_pr.r!=null?_pr.r.toFixed(2):"سجّل منسوب سقف الدور السابق أولًا"}</b></div>`:""}
      <div class="rel-g"><div><label>البند المرجعي</label><select${hasRel?` onchange="setRel('${id}',${i},'${key}',this)"`:""}>${refOpts}</select></div>
      <div><label>ارتفاعه من البند</label><input type="number" step="0.01" value="${hasRel?esc(String(d.refH)):""}" placeholder="0.00" onchange="setRel('${id}',${i},'${key}',this)"></div></div>
      <div class="pc">المنسوب = منسوب البند المرجعي + الارتفاع. امسح الارتفاع لإلغاء الربط.</div></div>`;
@@ -1736,17 +1739,18 @@ function battalion(b){
    <div class="it-b">
     <div class="it-g">
      <div><label>المنسوب ${isFieldLocked(d.r)?"🔒":""}</label><input type="number" step="0.01" value="${d.r??""}" placeholder="0.00"${lockAttr(d.r)} onchange="upd('${id}',${i},'${key}','r',this.value)"></div>
-     <div><label>فرق الارتفاع ${isFieldLocked(d.r)?"🔒":""}</label><input type="number" step="0.01" value="${diff==null?"":diff.toFixed(2)}" placeholder="0.00"${lockAttr(d.r)} onchange="setDiff('${id}',${i},'${key}',${z},this.value)"></div>
+     <div><label>فرق الارتفاع${(_pr&&_pr.r!=null)?" (من سقف "+esc(_pr.pt)+")":""} ${isFieldLocked(d.r)?"🔒":""}</label><input type="number" step="0.01" value="${diff==null?"":diff.toFixed(2)}" placeholder="0.00"${lockAttr(d.r)} onchange="setDiff('${id}',${i},'${key}',${z},this.value)"></div>
      <div><label>نسبة الإنجاز</label>${pCell}</div>
     </div>
     ${lvUI}
-    ${relUI}
+    ${isExtra?"":relUI}
     ${hsBtnH(id,i,pt,k[0],d)}
     ${quick}
     <div class="fg">${recvBlock}</div>
-     ${isAdmin?`<div style="margin-top:10px"><button class="x" style="font-size:13px;padding:8px 14px" onclick="exclItem('${id}',${i},'${esc(pt)}','${k[0]}')">🗑️ حذف هذا البند من المبنى (لا يدخل في النسبة)</button></div>`:""}
+     ${isAdmin?(isExtra?`<div style="margin-top:10px"><button class="x" style="font-size:13px;padding:8px 14px" onclick="delExtra('${id}',${i},'${k[0]}')">🗑️ حذف هذا البند</button></div>`:`<div style="margin-top:10px"><button class="x" style="font-size:13px;padding:8px 14px" onclick="exclItem('${id}',${i},'${esc(pt)}','${k[0]}')">🗑️ حذف هذا البند من المبنى (لا يدخل في النسبة)</button></div>`):""}
    </div>
-  </details>`}).join("");
+  </details>`};
+ const rows=t=>IT.filter(k=>k[2]==t&&!itHid(bd,pt,k[0])).map(k=>itemRow(k,pt,false,colBase(bd,pt,k[0],z))).join("");
  const sec=(title,t)=>{const its=itAct(bd,pt,t);const ps=its.map(k=>+((bd.it[kk(pt,k[0])]||{}).p)||0);const a=Math.round(avg(ps));const dn=ps.filter(v=>v>=100).length;
   return`<div class="st"><span>${title}</span><span class="pc">${dn}/${its.length} مكتمل · ${a}%</span></div><div class="il">${rows(t)}</div>`};
  const tot=pq(bd,pt);
@@ -1759,26 +1763,7 @@ function battalion(b){
  </div>`;
  // Custom / extra items section
  const extras=bd.extra||[];
- const extraRows=extras.map(e=>{
-  const p=+(e.p)||0;
-  const pCell=isAdmin
-   ?`<input type="number" min="0" max="100" value="${p}" onchange="updExtra('${id}',${i},'${e.id}','p',this.value)">`
-   :`<div class="ro" style="color:${col(p)}">${p}%</div>`;
-  const quick=isAdmin?`<div class="qp">${[0,25,50,75,100].map(v=>`<button class="g${p===v?" on":""}" onclick="updExtra('${id}',${i},'${e.id}','p',${v})">${v}%</button>`).join("")}</div>`:"";
-  return`<div class="it" style="border-right-color:${col(p)}">
-   <div class="it-h"><b>${esc(e.name)}</b><span class="pill" style="background:${col(p)}">${p}%</span>
-    ${isAdmin?`<button class="x rm-sm2" style="margin-inline-start:auto" onclick="delExtra('${id}',${i},'${e.id}')">حذف</button>`:""}
-   </div>
-   <div class="bar"><i style="width:${p}%;background:${col(p)}"></i></div>
-   <div class="it-b" style="margin-top:8px">
-    <div class="it-g"><div><label>نسبة الإنجاز</label>${pCell}</div></div>
-    ${quick}
-    <div class="fg"><div class="w2"><label>ملاحظة</label>
-     <input value="${esc(e.note||"")}" placeholder="ملاحظة..." onchange="updExtra('${id}',${i},'${e.id}','note',this.value)" ${isAdmin?"":"readonly"}>
-    </div></div>
-   </div>
-  </div>`;
- }).join("");
+ const extraRows=extras.map(e=>{if(!bd.it[e.id])bd.it[e.id]={p:+e.p||0,note:e.note||""};return itemRow([e.id,esc(e.name),"c"],"",true,(parseFloat(bd.zero)||0))}).join("");
  const extraSec=`<div class="st" style="margin-top:16px"><span>بنود إضافية</span>
   <span class="pc">${extras.length} بند</span></div>
   <div class="il">${extraRows||`<div class="pc">لا توجد بنود إضافية بعد.</div>`}</div>
@@ -1940,7 +1925,7 @@ function addExtra(id,i){
   const b=S[id].bs[i];
   if(!b.extra)b.extra=[];
   const nid=(typeof uid==="function"?uid():("x"+Date.now().toString(36)));
-  b.extra.push({id:nid,name:name,p:0,note:""});
+  b.extra.push({id:nid,name:name,p:0,note:""});if(!b.it)b.it={};b.it[nid]={p:0,note:""};
   touch(id,i);save();toast("تمت إضافة البند: "+name);
   battalion(ALL.find(x=>x.id===id));
  });
@@ -1958,12 +1943,21 @@ function delExtra(id,i,exId){
  if(!isAdmin){requireAdmin(()=>battalion(ALL.find(x=>x.id===id)));return}
  confirmModal("حذف البند","هل تريد حذف هذا البند الإضافي؟",()=>{
   const b=S[id].bs[i];
-  b.extra=(b.extra||[]).filter(x=>x.id!==exId);
+  b.extra=(b.extra||[]).filter(x=>x.id!==exId);if(b.it)delete b.it[exId];
   touch(id,i);save();toast("تم حذف البند");
   battalion(ALL.find(x=>x.id===id));
  });
 }
 // Architectural zeros for walls (multiple zeros → multiple wall parts)
+/** الدور السابق + سقفه (المنسوب المرجعي لأعمدة الأدوار المتكررة) */
+function prevRoofInfo(b,pt){
+  const ps=PT(b),x=ps.indexOf(pt);if(x<1)return null;
+  const pp=ps[x-1];if(itHid(b,pp,"roof"))return null;
+  const key=kk(pp,"roof"),d=(b.it||{})[key]||{};
+  const r=(d.r===""||d.r==null||isNaN(+d.r))?null:+d.r;
+  return{pt:pp,key,r};
+}
+const colBase=(b,pt,k0,zz)=>{if(k0==="col"&&isRepFloor(pt)){const i=prevRoofInfo(b,pt);if(i&&i.r!=null)return i.r}return zz};
 const getZero=(b,pt)=>{
   // الأدوار المتكررة: الارتفاع يُحسب من منسوب التشطيب الخاص بكل دور، وإلا يُستخدم صفر المبنى
   if(isRepFloor(pt)){const f=b.partFinish&&b.partFinish[pt];if(f!=null&&f!=="")return parseFloat(f)||0;return parseFloat(b.finish)||0}
@@ -2165,7 +2159,7 @@ function closeTeam(){document.getElementById("team").classList.remove("show")}
 document.addEventListener("keydown",e=>{if(e.key==="Escape")closeTeam()});
 // ===== منسوب البند من بند آخر =====
 // ===== مناسيب متعددة (الأعمدة) =====
-const MULTI_LV=["col"];
+const MULTI_LV=["col","roof"];
 function setLvl(id,i,key,lid,f,z,v){
   const b=S[id].bs[i];const d=b.it[key]=b.it[key]||{};
   const l=(d.lvls||[]).find(x=>x.id===lid);if(!l)return;
@@ -2387,9 +2381,10 @@ function hsCalc(code,h){const c=HSC[code];let v=0,v2=0;((h&&h.rows)||[]).forEach
  const kind=CONC_KINDS[ck]||null;
  const kg=(h.cem===""||h.cem==null)?(kind?kind.cem:(c.cem||0)):HN(h.cem);
  const fk=(h.fe===""||h.fe==null)?(kind?kind.fe:(c.fe||0)):HN(h.fe);
- const wp=c.conc?Math.max(0,HN(h.waste)):0;      // نسبة الهالك %
+ const wp=c.conc?Math.max(0,HN(h.waste)):0;      // نسبة هالك الخرسانة/الأسمنت %
+ const wf=c.conc?Math.max(0,HN(h.wasteFe)):0;     // نسبة هالك الحديد %
  const conc=c.conc?v*(1+wp/100):0;               // الخرسانة المطلوبة شاملة الهالك
- return{v,v2,conc,net:c.conc?v:0,waste:wp,cem:conc?conc*kg/1000:0,fe:c.conc&&v?v*fk/1000:0,ck,kind:kind?kind.n:""}}
+ return{v,v2,conc,net:c.conc?v:0,waste:wp,cem:conc?conc*kg/1000:0,fe:c.conc&&v?v*(1+wf/100)*fk/1000:0,wasteFe:wf,ck,kind:kind?kind.n:""}}
 function hsMerge(o,x){o.dig+=x.dig;o.fill+=x.fill;o.conc+=x.conc;o.cem+=x.cem;o.ceB+=x.ceB;o.cePk+=x.cePk;o.fe+=x.fe;
  Object.keys(x.by||{}).forEach(k=>{const e=o.by[k]=o.by[k]||{v:0,cem:0,fe:0,ck:{}};e.v+=x.by[k].v;e.cem+=x.by[k].cem;e.fe+=x.by[k].fe||0;
   Object.keys(x.by[k].ck||{}).forEach(ck=>{const z=e.ck[ck]=e.ck[ck]||{conc:0,cem:0,fe:0};z.conc+=x.by[k].ck[ck].conc;z.cem+=x.by[k].ck[ck].cem;z.fe+=x.by[k].ck[ck].fe})});
@@ -2408,6 +2403,7 @@ function hsUnit(id){const o=hsZero();((S[id]&&S[id].bs)||[]).forEach(b=>hsMerge(
 function hsNode(x){if(x.sub){const o=hsZero();x.sub.forEach(c=>hsMerge(o,hsUnit(c.id)));return o}return hsUnit(x.id)}
 const hsBox=(t,title)=>`<div class="pc" style="margin:8px 0 2px"><b>${title}</b></div><div class="bn-sum" style="grid-template-columns:repeat(2,minmax(0,1fr))"><div><small>كمية الحفر (م³)</small><b>${hf(t.dig)}</b></div><div><small>كمية الإحلال (م³)</small><b>${hf(t.fill)}</b></div></div>${(t.conc||t.fe)?`<div class="bn-sum" style="grid-template-columns:repeat(3,minmax(0,1fr))"><div><small>خرسانة (م³)</small><b>${hf(t.conc)}</b></div><div><small>أسمنت (طن)</small><b>${hf(t.cem)}</b></div><div><small>حديد (طن)</small><b>${hf(t.fe)}</b></div></div>`:""}`;
 const hsMini=bd=>hsBox(hsBld(bd),"📐 حصر المبنى");
+function ensureExtraHSC(b){(b.extra||[]).forEach(e=>{if(!HSC[e.id])HSC[e.id]={k:"rows",u:"وحدة",rn:"بند",f:[["n","العدد"],["L","الطول (م)"],["W","العرض (م)"],["H","الارتفاع / السمك (م)"]],c:v=>{const a=[v.n,v.L,v.W,v.H].filter(x=>x!==""&&x!=null&&HN(x)>0).map(HN);return a.length?a.reduce((p,q)=>p*q,1):0}}})}
 function hsBtnH(id,i,pt,code,d){if(!HSC[code])return"";const h=d&&d.hs;const c=HSC[code];const r=h?hsCalc(code,h):null;
  const sum=r&&r.v?` — ${hf(r.v)} ${c.u}`:"";
  const open=HS&&HS.inline&&HS.id===id&&HS.i===i&&HS.code===code&&String(HS.pt||"")===String(pt||"");
@@ -2827,7 +2823,7 @@ function hsRender(){
   if(!HS)return;
   const {id,i,pt,code,h,inline}=HS,c=HSC[code],b=S[id].bs[i],_hasHs=!!(b.it&&b.it[HS.key]&&b.it[HS.key].hs),ro=isViewer||(!isAdmin&&_hasHs);
   if(!c)return;
-  const itn=(IT.find(x=>x[0]===code)||[])[1]||"";
+  const itn=(IT.find(x=>x[0]===code)||[])[1]||((b.extra||[]).find(x=>x.id===code)||{}).name||"";
   const dis=ro?" disabled":"";
   const lockBanner=ro
     ?'<div class="pc" style="margin:6px 0;padding:8px;border-radius:8px;background:var(--hd)">🔒 الحصر مسجّل من المقاول — العرض فقط. التعديل للاستشاري (الإدارة).</div>'
@@ -2868,7 +2864,8 @@ function hsRender(){
     '<option value="packed"'+(h.ct==="packed"?" selected":"")+'>معبأ (شكائر لخدمة الموقع)</option></select>'+
     '<div class="hg"><div><label>عيار الإسمنت (كجم / م³)</label><input type="number" step="any" min="0" class="hi" value="'+esc(String(h.cem))+'"'+dis+' oninput="hsCem(this.value)"></div>'+
     '<div><label>نسبة الحديد (كجم / م³)</label><input type="number" step="any" min="0" class="hi" value="'+esc(String(h.fe!=null&&h.fe!==""?h.fe:0))+'"'+dis+' oninput="hsFe(this.value)"></div>'+
-    '<div><label>نسبة الهالك (%)</label><input type="number" step="any" min="0" max="50" class="hi" placeholder="0" value="'+esc(String(h.waste!=null&&h.waste!==""?h.waste:""))+'"'+dis+' oninput="hsWaste(this.value)"></div>'+
+    '<div><label>هالك الخرسانة والأسمنت (%)</label><input type="number" step="any" min="0" max="50" class="hi" placeholder="0" value="'+esc(String(h.waste!=null&&h.waste!==""?h.waste:""))+'"'+dis+' oninput="hsWaste(this.value)"></div>'+
+    '<div><label>نسبة هالك الحديد (%)</label><input type="number" step="any" min="0" max="50" class="hi" placeholder="0" value="'+esc(String(h.wasteFe!=null&&h.wasteFe!==""?h.wasteFe:""))+'"'+dis+' oninput="hsWasteFe(this.value)"></div>'+
     '</div><div class="pc" style="margin-top:4px">النظافة والعادية بدون حديد · المسلحة وعالية الإجهاد بالحديد — التفصيل يظهر في كميات المواد</div></div>'):"";
   const hint=(typeof hsHint!=="undefined"&&hsHint[code])?('<div class="pc" style="margin-bottom:6px">'+hsHint[code]+'</div>'):"";
   const head=inline?"":('<h3>📐 حصر: '+esc(itn)+'</h3><div class="pc" style="margin-bottom:8px">'+esc(b.name)+(pt?" / "+esc(pt):"")+'</div>');
@@ -2903,12 +2900,13 @@ function hsUpd(){
   el.innerHTML=`الناتج: <b>${hf(c.c(v))} ${c.u}</b>${c.c2?` · <b>${hf(c.c2(v))} ${c.u2}</b>`:""}${c.i?` · ${c.i(v)}`:""}`});
  const r=hsCalc(code,h);
  const T=document.getElementById("hsT");if(!T)return;
- T.innerHTML=`<div class="pc">الإجمالي</div><b>${hf(r.v)} ${c.u}</b>${c.c2?`<div class="pc">${hf(r.v2)} ${c.u2}</div>`:""}${c.conc?`<div class="pc" style="margin-top:4px">${r.kind?`<b>${r.kind}</b> · `:""}خرسانة: <b>${hf(r.conc)} م³</b>${r.waste?` <span>(صافي ${hf(r.net)} + هالك ${r.waste}%)</span>`:""} · أسمنت ${h.ct==="packed"?"معبأ":"سائب"}: <b>${hf(r.cem)} طن</b> (≈ ${hf(r.cem/CEM_D)} م³${h.ct==="packed"?" ≈ "+hf(r.cem*20)+" شيكارة":""}) · حديد: <b>${hf(r.fe)} طن</b><br><span>(يُرحَّل لكميات المواد حسب النوع)</span></div>`:""}`}
+ T.innerHTML=`<div class="pc">الإجمالي</div><b>${hf(r.v)} ${c.u}</b>${c.c2?`<div class="pc">${hf(r.v2)} ${c.u2}</div>`:""}${c.conc?`<div class="pc" style="margin-top:4px">${r.kind?`<b>${r.kind}</b> · `:""}خرسانة: <b>${hf(r.conc)} م³</b>${r.waste?` <span>(صافي ${hf(r.net)} + هالك ${r.waste}%)</span>`:""} · أسمنت ${h.ct==="packed"?"معبأ":"سائب"}: <b>${hf(r.cem)} طن</b> (≈ ${hf(r.cem/CEM_D)} م³${h.ct==="packed"?" ≈ "+hf(r.cem*20)+" شيكارة":""}) · حديد: <b>${hf(r.fe)} طن</b>${r.wasteFe?` <span>(شامل هالك ${r.wasteFe}%)</span>`:""}<br><span>(يُرحَّل لكميات المواد حسب النوع)</span></div>`:""}`}
 function hsF(x,f,val){const r=HS.h.rows[x];r.v=r.v||{};r.v[f]=val;hsUpd()}
 function hsNm(x,val){HS.h.rows[x].n=val}
 function hsCem(val){HS.h.cem=val;hsUpd()}
 function hsFe(val){HS.h.fe=val;hsUpd()}
 function hsWaste(val){HS.h.waste=val;hsUpd()}
+function hsWasteFe(val){HS.h.wasteFe=val;hsUpd()}
 function hsCt(val){HS.h.ct=val;hsUpd()}
 function hsCk(val){
   HS.h.ck=val;
@@ -3423,7 +3421,7 @@ function syncSaveCfg(partial){
   try{localStorage.setItem(FB_CFG_KEY,JSON.stringify(next))}catch(e){}
   return next;
 }
-const APP_VER="13";
+const APP_VER="14";
 let _fbApp=null,_fbDb=null,_fbRef=null,_fbUnsub=null,_syncApplying=false,_syncPushTimer=null,_syncStatus="off",_syncLastRemoteTs=0,_syncReady=false,_syncPushing=false;
 function syncSetStatus(st,msg){
   _syncStatus=st;
