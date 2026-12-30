@@ -1,6 +1,6 @@
-/* Union Consult PWA service worker — v14.2
+/* Union Consult PWA service worker — v14.3
    الصفحة الرئيسية دائمًا من الشبكة أولًا (علشان التحديثات توصل فورًا)، والكاش للأوفلاين فقط. */
-const CACHE='uc-v14.2';
+const CACHE='uc-v14.3';
 const ASSETS=[
   './',
   './index.html',

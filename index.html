@@ -2036,7 +2036,7 @@ function battalion(b){
   const p=+(d.p||0);
   const imgs=reqList(d);
   const thumbs=imgs.length?`<div class="thumbs">${imgs.map((r,n)=>`<div class="tw">${thumbImg(r)}${isAdmin?`<button class="x rm-sm" onclick="delReqImg('${id}',${i},'${key}',${n})">✕</button>`:""}</div>`).join("")}</div>`:"";
-  const chips=[d.reqNo?`<span class="ch">ريكوست ${esc(d.reqNo)}</span>`:"",d.recv?`<span class="ch">👤 ${esc(d.recv)}</span>`:"",((MULTI_LV.includes(k[0])||isExtra)&&Array.isArray(d.lvls)&&d.lvls.length)?`<span class="ch">📏 +${d.lvls.length} مناسيب</span>`:"",(d.refKey&&d.refH!=null&&d.refH!=="")?`<span class="ch">⬆ ${esc((IT.find(x=>kk(pt,x[0])===d.refKey)||[])[1]||(String(d.refKey||"").endsWith("~roof")?"سقف الدور السابق":""))} ${+d.refH>=0?"+":""}${esc(String(d.refH))}</span>`:"",imgs.length?`<span class="ch">📷 ${imgs.length}</span>`:"",d.note?`<span class="ch">📝 ملاحظة</span>`:"",hsChip(k[0],d)].join("");
+  const chips=[d.reqNo?`<span class="ch">ريكوست ${esc(d.reqNo)}</span>`:"",d.recv?`<span class="ch">👤 ${esc(d.recv)}</span>`:"",((MULTI_LV.includes(k[0])||isExtra)&&Array.isArray(d.lvls)&&d.lvls.length)?`<span class="ch">📏 +${d.lvls.length} مناسيب</span>`:"",(d.refKey&&d.refH!=null&&d.refH!=="")?`<span class="ch">⬆ ${esc(({"@zero":"الصفر المعماري","@finish":"منسوب التشطيب"})[d.refKey]||(IT.find(x=>kk(isExtra?(V.pt||""):pt,x[0])===d.refKey)||[])[1]||(String(d.refKey||"").endsWith("~roof")?"سقف الدور السابق":""))} ${+d.refH>=0?"+":""}${esc(String(d.refH))}</span>`:"",imgs.length?`<span class="ch">📷 ${imgs.length}</span>`:"",d.note?`<span class="ch">📝 ملاحظة</span>`:"",hsChip(k[0],d)].join("");
   const dk=`d-${id}-${i}-${key}`;
    const lvls=Array.isArray(d.lvls)?d.lvls:[];
    const lvUI=(MULTI_LV.includes(k[0])||isExtra)?`<div class="relb lvb"><div class="rel-t">📏 مناسيب إضافية <small>(بالإضافة للمنسوب الأساسي أعلاه)</small></div>
@@ -2047,10 +2047,11 @@ function battalion(b){
      <button class="g" onclick="addLvl('${id}',${i},'${key}')">➕ إضافة منسوب</button></div>`:"";
    const sameT=IT.filter(x=>x[2]==k[2]);const myIx=sameT.findIndex(x=>x[0]===k[0]);
    const prevK=myIx>0?kk(pt,sameT[myIx-1][0]):"";
-   const _pr=(k[0]==="col"&&isRepFloor(pt))?prevRoofInfo(bd,pt):null;
+   const refPt=isExtra?(V.pt||""):pt;
+    const _pr=(k[0]==="col"&&isRepFloor(pt))?prevRoofInfo(bd,pt):null;
     const selRef=d.refKey||(_pr?_pr.key:prevK);
    const hasRel=d.refH!=null&&d.refH!=="";
-   const refOpts=`<option value="">— اختر البند —</option>`+(_pr?`<option value="${esc(_pr.key)}"${_pr.key===selRef?" selected":""}>⬆ سقف «${esc(_pr.pt)}» (الدور السابق)</option>`:"")+IT.filter(x=>x[0]!==k[0]&&!itHid(bd,pt,x[0])).map(x=>{const v=kk(pt,x[0]);return `<option value="${esc(v)}"${v===selRef?" selected":""}>${esc(x[1])}</option>`}).join("");
+   const refOpts=`<option value="">— اختر البند —</option>`+(_pr?`<option value="${esc(_pr.key)}"${_pr.key===selRef?" selected":""}>⬆ سقف «${esc(_pr.pt)}» (الدور السابق)</option>`:"")+[["@zero","الصفر المعماري"],["@finish","منسوب التشطيب"]].map(([v,n])=>{const bv=refVal(bd,key,v);return `<option value="${v}"${v===selRef?" selected":""}>${n}${(bv===""||bv==null||isNaN(+bv))?" (غير مسجل)":" ("+(+bv).toFixed(2)+")"}</option>`}).join("")+IT.filter(x=>x[0]!==k[0]&&!itHid(bd,refPt,x[0])).map(x=>{const v=kk(refPt,x[0]);return `<option value="${esc(v)}"${v===selRef?" selected":""}>${esc(x[1])}</option>`}).join("");
    const relUI=`<div class="relb"><div class="rel-t">📐 حساب المنسوب من بند آخر <small>(اختياري)</small></div>
       ${_pr?`<div class="pc">📌 المنسوب المرجعي للأعمدة = سقف «${esc(_pr.pt)}»: <b>${_pr.r!=null?_pr.r.toFixed(2):"سجّل منسوب سقف الدور السابق أولًا"}</b></div>`:""}
      <div class="rel-g"><div><label>البند المرجعي</label><select${hasRel?` onchange="setRel('${id}',${i},'${key}',this)"`:""}>${refOpts}</select></div>
@@ -2082,7 +2083,7 @@ function battalion(b){
      <div><label>نسبة الإنجاز</label>${pCell}</div>
     </div>
     ${lvUI}
-    ${isExtra?"":relUI}
+    ${relUI}
     ${hsBtnH(id,i,pt,k[0],d)}
     ${quick}
     <div class="fg">${recvBlock}</div>
@@ -2230,7 +2231,7 @@ function setBdF(id,i,f,val){
   const b=S[id].bs[i];
   if(!guardWrite()){battalion(ALL.find(x=>x.id===id));return}
   if(bdLocked(b,f,b[f],f==='zero')){lockToast();battalion(ALL.find(x=>x.id===id));return}
-  b[f]=val;bdAfterWrite(b,f,val);touch(id,i);save();
+  b[f]=val;bdAfterWrite(b,f,val);relBase(b);touch(id,i);save();
   if(!isAdmin)toast("✅ تم الحفظ — لا يمكن تعديلها بعد ذلك إلا من الإدارة");
   battalion(ALL.find(x=>x.id===id));
 }
@@ -2333,7 +2334,7 @@ function setWallZeroVal(id,i,pt,val){
   if(!b.partZeros)b.partZeros={};
   b.partZeros[pt]=val;
   if(b.parts&&b.parts.length?b.parts[0]===pt:pt==="سور 1")b.zero=val;
-  bdAfterWrite(b,'pz:'+pt,val);
+  bdAfterWrite(b,'pz:'+pt,val);relBase(b);
   touch(id,i);save();
   battalion(ALL.find(x=>x.id===id));
 }
@@ -2526,6 +2527,20 @@ function delLvl(id,i,key,lid){
     const b=S[id].bs[i];const d=b.it[key]||{};d.lvls=(d.lvls||[]).filter(x=>x.id!==lid);
     touch(id,i);save();rerender(id)})
 }
+// مراجع ثابتة: الصفر المعماري (@zero) ومنسوب التشطيب (@finish)
+function refVal(b,key,ref){
+  if(ref!=="@zero"&&ref!=="@finish")return((b.it||{})[ref]||{}).r;
+  const pt=key.includes("~")?key.split("~")[0]:"";
+  if(ref==="@zero")return isRepFloor(pt)?(parseFloat(b.zero)||0):getZero(b,pt);
+  const own=b.partFinish&&b.partFinish[pt];
+  return(own!=null&&own!=="")?own:b.finish;
+}
+function relBase(b){
+  Object.keys(b.it||{}).forEach(k=>{const d=b.it[k];
+    if(!d||(d.refKey!=="@zero"&&d.refKey!=="@finish")||d.refH==null||d.refH==="")return;
+    const v=refVal(b,k,d.refKey);if(v===""||v==null||isNaN(+v))return;
+    d.r=(+v+ +d.refH).toFixed(2);relCascade(b,k,0)});
+}
 function relCascade(b,key,depth){
   if(depth>12)return;const ref=b.it[key];if(!ref||ref.r===""||ref.r==null)return;
   Object.keys(b.it).forEach(k=>{const d=b.it[k];
@@ -2537,10 +2552,10 @@ function setRel(id,i,key,el){
   const h=inp.value;
   if(h===""){delete d.refKey;delete d.refH;touch(id,i);save();rerender(id);return}
   if(!sel.value){toast("اختر البند المرجعي أولاً");return}
-  const ref=b.it[sel.value];
-  if(!ref||ref.r===""||ref.r==null||isNaN(+ref.r)){toast("سجّل منسوب البند المرجعي أولاً");return}
+  const rv=refVal(b,key,sel.value);
+  if(rv===""||rv==null||isNaN(+rv)){toast(sel.value==="@finish"?"سجّل منسوب التشطيب أولاً":"سجّل منسوب البند المرجعي أولاً");return}
   d.refKey=sel.value;d.refH=h;
-  d.r=(+ref.r+ +h).toFixed(2);
+  d.r=(+rv+ +h).toFixed(2);
   relCascade(b,key,0);
   touch(id,i);save();toast("تم حساب المنسوب");rerender(id);
 }
@@ -2558,7 +2573,7 @@ function setPartZeroVal(id,i,pt,val){
   if(bdLocked(b,'pz:'+pt,b.partZeros&&b.partZeros[pt],true)){lockToast();rerender(id);return}
   if(!b.partZeros)b.partZeros={};
   if(val===""||val==null)delete b.partZeros[pt];else b.partZeros[pt]=val;
-  bdAfterWrite(b,'pz:'+pt,val);
+  bdAfterWrite(b,'pz:'+pt,val);relBase(b);
   touch(id,i);save();toast("تم حفظ الصفر المعماري لـ «"+pt+"»");rerender(id);
 }
 
@@ -2568,7 +2583,7 @@ function setPartFinishVal(id,i,pt,val){
   if(bdLocked(b,'pf:'+pt,b.partFinish&&b.partFinish[pt])){lockToast();rerender(id);return}
   if(!b.partFinish)b.partFinish={};
   if(val===""||val==null)delete b.partFinish[pt];else b.partFinish[pt]=val;
-  bdAfterWrite(b,'pf:'+pt,val);
+  bdAfterWrite(b,'pf:'+pt,val);relBase(b);
   touch(id,i);save();toast("تم حفظ منسوب التشطيب لـ «"+pt+"»");rerender(id);
 }
 
@@ -3761,7 +3776,7 @@ function syncSaveCfg(partial){
   try{localStorage.setItem(FB_CFG_KEY,JSON.stringify(next))}catch(e){}
   return next;
 }
-const APP_VER="14.2";
+const APP_VER="14.3";
 let _fbApp=null,_fbDb=null,_fbRef=null,_fbUnsub=null,_syncApplying=false,_syncPushTimer=null,_syncStatus="off",_syncLastRemoteTs=0,_syncReady=false,_syncPushing=false;
 function syncSetStatus(st,msg){
   _syncStatus=st;
