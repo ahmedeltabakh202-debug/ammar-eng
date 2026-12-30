@@ -3761,7 +3761,7 @@ function syncSaveCfg(partial){
   try{localStorage.setItem(FB_CFG_KEY,JSON.stringify(next))}catch(e){}
   return next;
 }
-const APP_VER="14.1";
+const APP_VER="14.2";
 let _fbApp=null,_fbDb=null,_fbRef=null,_fbUnsub=null,_syncApplying=false,_syncPushTimer=null,_syncStatus="off",_syncLastRemoteTs=0,_syncReady=false,_syncPushing=false;
 function syncSetStatus(st,msg){
   _syncStatus=st;
