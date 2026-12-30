@@ -2102,7 +2102,7 @@ function battalion(b){
  </div>`;
  // Custom / extra items section
  const extras=bd.extra||[];
- const extraRows=extras.map(e=>{if(!bd.it[e.id])bd.it[e.id]={p:+e.p||0,note:e.note||""};return itemRow([e.id,esc(e.name),"c"],"",true,(parseFloat(bd.zero)||0))}).join("");
+ const extraRows=extras.map(e=>{if(!bd.it[e.id])bd.it[e.id]={p:+e.p||0,note:e.note||""};return itemRow([e.id,esc(e.name),"c"],"",true,hasP?(parseFloat(bd.zero)||0):getZero(bd,""))}).join("");
  const extraSec=`<div class="st" style="margin-top:16px"><span>بنود إضافية</span>
   <span class="pc">${extras.length} بند</span></div>
   <div class="il">${extraRows||`<div class="pc">لا توجد بنود إضافية بعد.</div>`}</div>
@@ -2298,6 +2298,7 @@ function prevRoofInfo(b,pt){
 }
 const colBase=(b,pt,k0,zz)=>{if(k0==="col"&&isRepFloor(pt)){const i=prevRoofInfo(b,pt);if(i&&i.r!=null)return i.r}return zz};
 const getZero=(b,pt)=>{
+  if(!pt&&b.type==="سور"&&!(b.parts&&b.parts.length)){const w=b.partZeros&&b.partZeros["سور 1"];if(w!=null&&w!=="")return parseFloat(w)||0}
   // الأدوار المتكررة: الارتفاع يُحسب من منسوب التشطيب الخاص بكل دور، وإلا يُستخدم صفر المبنى
   if(isRepFloor(pt)){const f=b.partFinish&&b.partFinish[pt];if(f!=null&&f!=="")return parseFloat(f)||0;return parseFloat(b.finish)||0}
   if(pt && b.partZeros && b.partZeros[pt]!=null && b.partZeros[pt]!=="") return parseFloat(b.partZeros[pt])||0;
@@ -2331,7 +2332,7 @@ function setWallZeroVal(id,i,pt,val){
   if(bdLocked(b,'pz:'+pt,cur,true)){lockToast();battalion(ALL.find(x=>x.id===id));return}
   if(!b.partZeros)b.partZeros={};
   b.partZeros[pt]=val;
-  if(b.parts&&b.parts[0]===pt)b.zero=val;
+  if(b.parts&&b.parts.length?b.parts[0]===pt:pt==="سور 1")b.zero=val;
   bdAfterWrite(b,'pz:'+pt,val);
   touch(id,i);save();
   battalion(ALL.find(x=>x.id===id));
